@@ -1,50 +1,61 @@
-# Claude Code for Home Assistant
+# HA Agents for Home Assistant
 
-Run [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Anthropic's AI-powered coding assistant, directly in your Home Assistant sidebar with full access to your configuration.
+Run AI agents - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and
+[Gemini CLI](https://github.com/google-gemini/gemini-cli) - in a web terminal in your Home
+Assistant sidebar, with access to your configuration, the `ha` CLI and a Home Assistant
+MCP server. Both agents follow the same house rules.
+
+Fork of the [Claude Code add-on by Robson Felix](https://github.com/robsonfelix/robsonfelix-hass-addons)
+with Gemini CLI, shared rules and security hardening.
 
 ## Quick Start
 
 ```bash
 claude "List all my automations"
-claude "Turn off all lights in the living room"
-claude "Create an automation to turn on lights at sunset"
-claude "Why isn't my motion sensor automation working?"
+gemini "Why isn't my motion sensor automation working?"
 ```
 
 ## Requirements
 
-- Home Assistant OS or Supervised installation
-- [Anthropic account](https://console.anthropic.com/) (authentication handled in terminal)
+- Home Assistant OS or Supervised installation (amd64 or aarch64)
+- An Anthropic account for Claude Code and/or a Google account or Gemini API key for
+  Gemini CLI (sign-in happens in the terminal)
 
 ## Features
 
-- **Web Terminal**: Access Claude Code through a browser-based terminal
-- **Config Access**: Read and write Home Assistant configuration files
-- **hass-mcp Integration**: Direct control of HA entities and services
-- **Session Persistence**: Optional tmux integration to preserve sessions across page refreshes
-- **Customizable Theme**: Choose between dark and light terminal themes
-- **Multi-Architecture**: Supports amd64, aarch64, armv7, armhf, and i386
-- **Secure Authentication**: Claude Code handles its own authentication securely
+- **Two agents**: Claude Code (`claude`, `c`, `cc`) and Gemini CLI (`gemini`, `g`)
+- **Home Assistant MCP** for both (`hass-mcp`): query states, call services
+- **Shared house rules** (`/data/agents/AGENTS.md` + your own `AGENTS.user.md`)
+- **Private state**: logins, settings and memory live in the add-on's `/data`, not in your
+  config folder or HA backups
+- **Terminal only via ingress**: no open shell for other containers on the network
+- **Session persistence** with tmux; updates install in the background and persist
+- **Headless tasks** from automations (`hassio.addon_stdin`)
 
 ## Setup
 
-### 1. Install the Add-on
+### 1. Install the add-on
 
-1. Add the repository to Home Assistant
-2. Install the "Claude Code" add-on
-3. Start the add-on
-4. Open the Web UI from the sidebar
+1. **Settings** → **Add-ons** → **Add-on Store** → **⋮** → **Repositories** → add
+   `https://github.com/JerryVdV/ha-agents-addon`
+2. Install **HA Agents** and start it
+3. Open **HA Agents** from the sidebar
 
-### 2. Authenticate with Claude Code
+### 2. Sign in
 
-On first launch, Claude Code will prompt you to authenticate:
+- **Claude Code**: type `claude` and follow the prompts. If the link wraps, run
+  `claude-login-url` in a second tmux window to save it to a file.
+- **Gemini CLI**: type `gemini`, choose *Login with Google* and open the printed link, or
+  set `gemini_auth: api_key` and `gemini_api_key` in the add-on options.
 
-1. Open the terminal from the HA sidebar
-2. Type `claude` to start
-3. Follow the authentication prompts
-4. Your credentials are stored securely by Claude Code
+No keys are needed in the add-on configuration for Claude; credentials stay in `/data`.
 
-**Note**: The add-on does NOT require you to enter API keys in the configuration. Claude Code handles authentication itself, storing credentials securely in its own configuration directory. This is more secure than storing keys in Home Assistant's add-on config.
+### Moving from the Claude Code add-on
+
+On its first start HA Agents copies `/homeassistant/.claudecode` (login, settings, memory,
+`CLAUDE.user.md`, and `AGENTS.user.md` if present) once into `/data/claude`. The original is
+left alone. Run both side by side, check that everything works, then stop the old add-on and
+delete `/homeassistant/.claudecode` - it contains your login and is included in HA backups.
 
 ## Using Claude Code
 
