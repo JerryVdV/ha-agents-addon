@@ -12,6 +12,12 @@ All notable changes to this project will be documented in this file.
 - Window names stay fixed (`allow-rename off`), so agents setting the terminal title no
   longer rename the tab.
 
+### Fixed
+- **"Code invoeren" on the sign-in push now types into the agent that asked for it** (the
+  tab where the link appeared), not into whichever tab happens to be active. Before,
+  a Gemini code could end up in the Claude prompt. `ha_agents_type_text` takes an optional
+  `target` (tab name: `claude`, `gemini`, `shell`).
+
 ## [0.6.0] - 2026-11-29
 
 ### Added
