@@ -26,8 +26,54 @@ Spec: `docs/SPEC.md`.
 
 ### T04 · Fork installeren naast de oude add-on
 - Repo toevoegen aan de add-on-winkel, HA Agents 0.1.0 installeren (oude add-on blijft).
-- **Klaar als:** paneel opent, `claude` werkt met bestaande login/geheugen (gedeelde `.claudecode`),
+- **Klaar als:** paneel opent, `claude` werkt met bestaande login/geheugen (eenmalig gemigreerd naar `/data/claude`),
   `ha core check` en `ha-ws` werken.
+
+## Fase S – Hardening en robuustheid (review 2026-11-29, vóór T04)
+
+### S01 · Opstartscript naar eigen bestand met foutafhandeling
+- Inline CMD → `rootfs/usr/local/bin/addon-start` (bash, `set -u`), stappen via `step naam cmd || warn`;
+  geen stap mag ttyd tegenhouden. `settings.json` eerst valideren (kapot → back-up + `{}`), jq-edits
+  atomair (mktemp in dezelfde map). `claude --version` één keer, MCP alleen wijzigen bij verschil.
+- `working_directory` echt gebruiken (of verwijderen). Env-overrides (`OPTIONS_FILE`, `DATA_DIR`, …) voor tests.
+- **Klaar als:** kapotte `settings.json` / mislukte MCP-registratie → terminal start toch met waarschuwing; tests dekken dit.
+
+### S02 · Webterminal alleen via ingress
+- ttyd op unix-socket; `socat TCP-LISTEN:7681,range=172.30.32.2/32 → socket`; `--check-origin`.
+- **Klaar als:** ingress werkt; andere bronnen worden geweigerd.
+
+### S03 · Persistente data naar /data + migratie
+- `/data/claude` (← `/root/.claude`, `.claude.json`, `~/.config/claude-code`), `/data/gh` (← `~/.config/gh`),
+  later `/data/gemini`. Eenmalige kopie uit `/homeassistant/.claudecode` (origineel blijft staan tot T17).
+- `extra_npm_packages` en runtime-updates in `/data/npm-global` (achteraan PATH voor extra's), alleen
+  opnieuw installeren als de lijst verandert, gequote, met timeout en echte foutmelding.
+- **Klaar als:** na herstart en update blijven login/geheugen bewaard; niets van de agent in `/homeassistant`.
+
+### S04 · Updates na het starten, persistent
+- CLI-updates in de achtergrond na ttyd, in `/data/npm-global`, met smoke test + rollback; Claude's
+  eigen updater uit (`DISABLE_AUTOUPDATER`). AVX-fallbackversie bewaren in `/data`.
+- **Klaar als:** start tot terminal < 30 s ook als er een update is; update blijft na herstart.
+
+### S05 · Rechten en AppArmor inperken
+- Weg: `docker_api`, `full_access`, `auth_api`, `docker-cli`. AppArmor: geen `net_admin`/`dac_*`,
+  `/usr/local/**` alleen-lezen + exec, exec voor `/data/npm-global/**`, `deny ptrace`.
+- **Klaar als:** add-on werkt volledig (claude, ha, ha-ws, MCP, extra npm-pakket) met het nieuwe profiel.
+
+### S06 · stdin-runner veiliger
+- `run_id` saneren, `prompt_file` alleen onder `/share` en `/homeassistant`, `timeout -k`, prompt via
+  stdin, token niet op de opdrachtregel (`curl -H @-`), ook in `playwright-mcp-launch` (+ `-f -m 10`).
+- Test-isolatie: fake `claude` via absoluut pad (`STDIN_RUNNER_CLAUDE`), nooit de echte CLI.
+- **Klaar als:** tests groen óók in deze container; traversal-test faalt veilig.
+
+### S07 · CI en supply chain
+- Actions op SHA, top-level `permissions: contents: read`, `ref_name` via env, versiecheck tag ↔
+  config.yaml, tests+lint als voorwaarde voor publiceren, native ARM-runner, paths-filter + concurrency.
+- Build: pip-versies vast, mbpoll op tag, sha256 voor ttyd en ha-CLI, lagen herordenen (CLI-installs als laatste).
+- **Klaar als:** release-workflow alleen groen na tests; aarch64-build zonder QEMU.
+
+### S08 · Bevindingen terugmelden aan upstream
+- Relevante bevindingen vertrouwelijk delen met robsonfelix/robsonfelix-hass-addons.
+- **Klaar als:** melding ingediend.
 
 ## Fase 1 – Gemini CLI
 
@@ -37,7 +83,7 @@ Spec: `docs/SPEC.md`.
 - **Klaar als:** `gemini --version` werkt in de container op aarch64 en amd64 (CI).
 
 ### T06 · Persistente Gemini-map
-- `/homeassistant/.geminicli` aanmaken, `/root/.gemini` symlinken (zelfde patroon als `.claudecode`).
+- `/data/gemini` aanmaken, `/root/.gemini` symlinken (zelfde patroon als `/data/claude`, zie S03).
 - **Klaar als:** login en history overleven herstart én add-on-update.
 
 ### T07 · Opties en authenticatie
@@ -63,9 +109,9 @@ Spec: `docs/SPEC.md`.
 
 ### T10 · AGENTS.md (gedeelde huisregels)
 - `AGENTS.addon.md`: agent-neutrale versie van `CLAUDE.addon.md` (paden, `.storage`-regel, logs, `ha-ws`).
-- Bij start → `/homeassistant/.agents/AGENTS.md`; `AGENTS.user.md` aanmaken als die ontbreekt.
-- Claude: add-on-`CLAUDE.md` importeert `@/homeassistant/.agents/AGENTS.md` en `AGENTS.user.md`.
-- Gemini: `context.fileName = ["AGENTS.md","GEMINI.md"]`, `includeDirectories` met `/homeassistant/.agents`.
+- Bij start → `/data/agents/AGENTS.md`; `AGENTS.user.md` aanmaken als die ontbreekt.
+- Claude: add-on-`CLAUDE.md` importeert `@/data/agents/AGENTS.md` en `AGENTS.user.md`.
+- Gemini: `context.fileName = ["AGENTS.md","GEMINI.md"]`, `includeDirectories` met `/data/agents`.
 - **Klaar als:** beide agents antwoorden op "waar staat de config?" met `/homeassistant` en noemen de `.storage`-regel.
 
 ### T11 · Gedeelde kennis (alleen lezen voor Gemini)
