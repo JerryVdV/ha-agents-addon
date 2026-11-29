@@ -190,6 +190,8 @@ RUN mkdir -p \
 
 # Add-on-managed CLAUDE.md (copied to the persistent dir at runtime)
 COPY CLAUDE.addon.md /usr/share/claudecode/CLAUDE.addon.md
+# Shared house rules for all agents (copied to /data/agents/AGENTS.md at runtime).
+COPY AGENTS.addon.md /usr/share/ha-agents/AGENTS.addon.md
 
 # Shell and tmux config.
 # These were heredocs (RUN cat > file << 'EOF'), which require BuildKit and a
@@ -234,8 +236,8 @@ WORKDIR /homeassistant
 
 # Startup script (persistence in /data, Claude settings and MCP, background updates,
 # terminal via ingress only). See rootfs/usr/local/bin/addon-start.
-COPY rootfs/usr/local/bin/addon-start /usr/local/bin/addon-start
-RUN chmod +x /usr/local/bin/addon-start
+COPY rootfs/usr/local/bin/addon-start rootfs/usr/local/bin/agents-sync-rules /usr/local/bin/
+RUN chmod +x /usr/local/bin/addon-start /usr/local/bin/agents-sync-rules
 
 # Health check. The terminal listens on a unix socket (only the ingress proxy reaches it
 # over TCP), so probe the socket. Updates no longer run before the terminal starts, so
