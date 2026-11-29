@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.10.0] - 2026-11-30
+
+### Changed
+- **Claude Code is downloaded on first start instead of shipped in the image** (option
+  `claude_enabled`, default on). Like Antigravity it is proprietary, so it is no longer
+  redistributed in our public image, and the image is about 360 MB smaller. It installs
+  into `/data/npm-cli` from the `claude_update_channel` dist-tag; on CPUs without AVX the
+  existing fallback search runs once. Switched off = not downloaded, an earlier copy is
+  removed (sign-in, settings and memory in `/data/claude` are kept).
+- The terminal and menu are available while Claude downloads; the menu says when it is
+  not ready yet, and the Remote Control server starts as soon as Claude is installed.
+- CI installs Claude Code (stable) and Gemini CLI (pinned) at runtime in the add-on's
+  Alpine base image, next to Antigravity, on both architectures.
+
 ## [0.9.0] - 2026-11-29
 
 ### Changed

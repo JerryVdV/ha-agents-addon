@@ -7,13 +7,16 @@
 source /root/.bashrc 2>/dev/null
 
 GEMINI_ENABLED="${GEMINI_ENABLED:-false}"
+CLAUDE_ENABLED="${CLAUDE_ENABLED:-true}"
 AGY_ENABLED="${AGY_ENABLED:-true}"
 
 draw_menu() {
   printf '\033[2J\033[H'
   printf '\n  \033[1;36mHA Agents\033[0m — kies een agent\n\n'
-  printf '  \033[1m1\033[0m  Claude Code\n'
-  printf '  \033[1m2\033[0m  Claude Code – vorige sessie hervatten\n'
+  if [ "$CLAUDE_ENABLED" = true ]; then
+    printf '  \033[1m1\033[0m  Claude Code\n'
+    printf '  \033[1m2\033[0m  Claude Code – vorige sessie hervatten\n'
+  fi
   if [ "$GEMINI_ENABLED" = true ]; then
     printf '  \033[1m3\033[0m  Gemini CLI\n'
     printf '  \033[1m4\033[0m  Gemini CLI – vorige sessie hervatten\n'
@@ -54,7 +57,12 @@ open_window() {
 run_choice() {
   local -a flags; read -ra flags <<< "${CLAUDE_FLAGS:-}"
   case "$1" in
-    1|""|2) local -a cmd=(claude "${flags[@]}"); [ "$1" = 2 ] && cmd=(claude --continue "${flags[@]}")
+    1|""|2) [ "$CLAUDE_ENABLED" = true ] || return 1
+            if ! command -v claude > /dev/null 2>&1; then
+              printf '\n  Claude Code wordt nog gedownload (eerste start, ~240 MB). Probeer het over een minuut opnieuw.\n'
+              sleep 3; return 0
+            fi
+            local -a cmd=(claude "${flags[@]}"); [ "$1" = 2 ] && cmd=(claude --continue "${flags[@]}")
             if [ -n "${TMUX:-}" ]; then open_window claude "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     3|4) [ "$GEMINI_ENABLED" = true ] || return 1
          if ! command -v gemini > /dev/null 2>&1; then

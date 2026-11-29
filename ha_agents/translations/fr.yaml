@@ -137,6 +137,10 @@ configuration:
     name: "Lancer Gemini CLI automatiquement"
     description: >-
       Ouvre Gemini CLI dans sa propre fenêtre tmux (`gemini`) au démarrage du terminal. Changez de fenêtre avec Ctrl+b n.
+  claude_enabled:
+    name: "Claude Code"
+    description: >-
+      Télécharge Claude Code d'Anthropic (environ 240 Mo, dans /data) au premier démarrage et le configure avec Home Assistant. Activé par défaut ; désactivé = non téléchargé, une copie précédente est supprimée (connexion, paramètres et mémoire conservés). Remote Control et les tâches en ont besoin.
   antigravity_enabled:
     name: "Antigravity CLI (compte Google / AI Pro / Ultra)"
     description: >-

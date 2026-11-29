@@ -65,6 +65,12 @@ return to the menu when it exits.)
 > Assist for individuals"*. Gemini CLI still works with an API key (`gemini_auth: api_key`).
 > Antigravity is downloaded from Google on first start (a minute, ~90 MB).
 
+**Downloads on first start**: the agents are not part of the add-on image. Claude Code
+(Anthropic), Antigravity (Google) and Gemini CLI are proprietary or large, so the add-on
+downloads each one on your own machine when it is switched on (`claude_enabled`,
+`antigravity_enabled`, `gemini_enabled`) and keeps it in `/data`. The first start after
+installing therefore takes a few minutes; the terminal and the menu work meanwhile.
+
 **On a phone**: sign-in links are long and the terminal cannot paste. Use:
 - **🔑 Inloggen** (yellow, right in the tab bar) or menu option **6**: the link as one
   tappable line, then a field for the code that goes to the right agent.
@@ -258,6 +264,7 @@ Then: `action: script.claude_agent` with `prompt:` / `run_id:` data.
 | `session_persistence` | Use tmux for persistent sessions | true |
 | `auto_update_claude` | Auto-update Claude Code on startup (rolls back automatically if the new release cannot run) | true |
 | `claude_update_channel` | Which Claude Code release updates follow: `stable` (marked stable by Anthropic, a few days behind) or `latest`. Never installs an older version than you have | stable |
+| `claude_enabled` | Claude Code. Downloaded from Anthropic into `/data` (~240 MB) on first start; off = not downloaded, an earlier copy is removed (sign-in and memory kept) | true |
 | `antigravity_enabled` | Antigravity CLI (`agy`) for Google accounts and AI Pro/Ultra. Downloaded from Google into `/data` (~230 MB); off = not downloaded, an earlier copy is removed (sign-in kept) | true |
 | `gemini_enabled` | Gemini CLI, **only with a Gemini API key** (`gemini_auth: api_key`). Installed into `/data` (~120 MB) when on; off = removed (sign-in kept) | false |
 | `task_runner_enabled` | Accept tasks from automations via `hassio.addon_stdin` (see *Headless Runs*). Runs as root; off unless you use it | false |

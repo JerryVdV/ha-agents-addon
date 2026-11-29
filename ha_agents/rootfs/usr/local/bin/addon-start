@@ -294,6 +294,29 @@ update_cli() {
   fi
 }
 
+# Claude Code is not in the image (0.10.0): installed into /data/npm-cli on first start when
+# claude_enabled is on, from the claude_update_channel dist-tag; removed when switched off
+# (sign-in, settings and memory in /data/claude are kept).
+CLAUDE_PKG=@anthropic-ai/claude-code
+install_claude() {
+  [ -n "$(cli_version claude)" ] && return 0
+  has_avx || { claude_fallback; return; }
+  local tag ver; tag=$(opt '.claude_update_channel // "stable"')
+  log "Installing Claude Code ($tag) - first start, about 240 MB; the terminal works meanwhile"
+  if run_npm "$NPM_CLI" install -g --no-fund --no-audit "$CLAUDE_PKG@$tag" > /dev/null 2>&1; then
+    ver=$(cli_version "$NPM_CLI/bin/claude")
+    [ -n "$ver" ] && { log "Claude Code $ver installed"; return 0; }
+  fi
+  warn "Claude Code ($tag) could not be installed or does not run here; searching for one that does"
+  claude_fallback
+}
+remove_claude() {
+  [ -e "$NPM_CLI/bin/claude" ] || [ -d "$NPM_CLI/lib/node_modules/$CLAUDE_PKG" ] || return 0
+  run_npm "$NPM_CLI" uninstall -g "$CLAUDE_PKG" > /dev/null 2>&1 \
+    || rm -rf "$NPM_CLI/lib/node_modules/$CLAUDE_PKG" "$NPM_CLI/bin/claude"
+  log "Claude Code removed (claude_enabled: false); sign-in, settings and memory kept"
+}
+
 # AVX-less x86 hosts cannot run Claude Code >= 2.1.113. Search once for a version that runs,
 # install it into /data/npm-cli and remember it, instead of searching on every boot.
 claude_fallback() {
@@ -302,7 +325,7 @@ claude_fallback() {
        "@anthropic-ai/claude-code@$(cat "$remembered")" > /dev/null 2>&1 && [ -n "$(cli_version claude)" ]; then
     log "Claude Code $(cat "$remembered") (remembered fallback for this CPU)"; return 0
   fi
-  warn "The Claude Code in this image does not run on this CPU; searching for a release that does (once)"
+  warn "Claude Code does not run on this CPU; searching for a release that does (once)"
   NPM_CONFIG_PREFIX="$NPM_CLI" CLAUDE_VERSION_FILE="$remembered" /usr/local/bin/install-claude.sh \
     || warn "No working Claude Code release found for this CPU"
 }
@@ -358,12 +381,20 @@ remove_gemini() {
   log "Gemini CLI removed (gemini_enabled: false); sign-in and settings kept"
 }
 
+# background_jobs <claude ok now> [start RC server once claude runs] [workdir]
 background_jobs() {
-  local claude_ok=$1
+  local claude_ok=$1 rc_later=${2:-false} wd=${3:-/homeassistant}
   (
-    if [ "$claude_ok" != true ] && ! has_avx; then step "claude fallback" claude_fallback
-    elif has_avx; then step "claude update" update_cli @anthropic-ai/claude-code claude auto_update_claude "$(opt '.claude_update_channel // "stable"')"
-    else warn "auto_update_claude skipped: this CPU lacks AVX"
+    if [ "$(opt_bool claude_enabled true)" = true ]; then
+      if [ "$claude_ok" != true ]; then step "claude install" install_claude
+      elif has_avx; then step "claude update" update_cli "$CLAUDE_PKG" claude auto_update_claude "$(opt '.claude_update_channel // "stable"')"
+      else warn "auto_update_claude skipped: this CPU lacks AVX"
+      fi
+      if [ "$rc_later" = true ] && [ -n "$(cli_version claude)" ]; then
+        step "remote control server" start_remote_control_server "$wd"
+      fi
+    else
+      step "claude removal" remove_claude
     fi
     if [ "$(opt_bool gemini_enabled false)" = true ]; then
       step "gemini install" install_gemini && step "gemini update" update_cli "$GEMINI_PKG" gemini auto_update_gemini
@@ -488,11 +519,16 @@ main() {
   step "persistent storage" migrate_legacy
   step "persistent storage" setup_persistence
 
-  prune_stale_cli @anthropic-ai/claude-code claude
   local claude_version claude_ok=false
-  claude_version=$(cli_version claude)
-  if [ -n "$claude_version" ]; then claude_ok=true; log "Claude Code $claude_version"
-  else warn "claude did not respond within 30s; MCP setup and auto-launch are skipped (the terminal still starts)"; fi
+  export CLAUDE_ENABLED; CLAUDE_ENABLED=$(opt_bool claude_enabled true)
+  if [ "$CLAUDE_ENABLED" = true ]; then
+    claude_version=$(cli_version claude)
+    if [ -n "$claude_version" ]; then claude_ok=true; log "Claude Code $claude_version"
+    elif [ -x "$NPM_CLI/bin/claude" ]; then warn "claude did not respond within 30s; auto-launch is skipped (the terminal still starts)"
+    else log "Claude Code is not installed yet: downloading in the background (menu shows when it is ready)"; fi
+  else
+    log "Claude Code off (claude_enabled: false)"
+  fi
   has_avx || warn "This CPU does not expose AVX; Claude Code 2.1.113+ needs it (Proxmox: CPU type 'host')"
 
   step "house rules" setup_agent_rules
@@ -508,7 +544,7 @@ main() {
     log "Gemini CLI configuration disabled (gemini_enabled: false)"
   fi
 
-  local wd persist autolaunch remote rcserver flags=""
+  local wd persist autolaunch remote rcserver flags="" rc_later=false
   wd=$(working_dir)
   persist=$(opt_bool session_persistence true)
   autolaunch=$(opt '.auto_launch_claude // "off"'); [ "$claude_ok" = true ] || autolaunch=off
@@ -525,7 +561,8 @@ main() {
   [ "$remote" = true ] && export CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX="$(opt '.remote_control_session_prefix // "HomeAssistant"')"
   if [ "$rcserver" = true ]; then
     if [ "$remote" != true ]; then warn "remote_control_server requires enable_remote_control - server not started"
-    elif [ "$claude_ok" != true ]; then warn "Remote Control server skipped: the claude CLI is not responding"
+    elif [ "$CLAUDE_ENABLED" != true ]; then warn "Remote Control server needs claude_enabled"
+    elif [ "$claude_ok" != true ]; then log "Remote Control server starts once Claude Code is installed"; rc_later=true
     else step "remote control server" start_remote_control_server "$wd"; fi
   fi
 
@@ -533,7 +570,7 @@ main() {
   else log "Task runner (hassio.addon_stdin) off - turn on task_runner_enabled to use it"; fi
   step "login link watcher" start_login_link_watcher "$persist"
   step "terminal input" start_terminal_input "$persist"
-  background_jobs "$claude_ok"
+  background_jobs "$claude_ok" "$rc_later" "$wd"
   step "ingress front" start_ingress_front
   start_terminal "$wd" "$(shell_command "$persist" "$autolaunch" "$wd" "$gemini_launch" "$menu")"
 }

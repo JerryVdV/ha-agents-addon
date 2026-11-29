@@ -105,6 +105,41 @@ class TestAgentOptions(unittest.TestCase):
         self.run_bash("remove_antigravity")
         self.assertFalse((agy / "agy").exists())
 
+    # ---- Claude Code: downloaded on first start (0.10.0)
+
+    def test_claude_installed_from_the_channel_on_first_start(self):
+        self.options({"claude_update_channel": "stable"})
+        npm = self.data / "npm-cli" / "bin"
+        r = self.run_bash('has_avx() { return 0; }; '
+                          f'cli_version() {{ [ "$1" = "{npm}/claude" ] && echo 2.1.326; }}; '
+                          'run_npm() { shift; echo "NPM $*" >> "$NPMLOG"; }; install_claude')
+        self.assertIn("NPM install -g --no-fund --no-audit @anthropic-ai/claude-code@stable", self.npm_log())
+        self.assertIn("Claude Code 2.1.326 installed", r.stdout)
+
+    def test_claude_not_reinstalled_when_present(self):
+        self.run_bash('cli_version() { echo 2.1.332; }; run_npm() { shift; echo "NPM $*" >> "$NPMLOG"; }; install_claude')
+        self.assertEqual(self.npm_log(), "")
+
+    def test_claude_without_avx_uses_the_fallback_search(self):
+        r = self.run_bash('has_avx() { return 1; }; cli_version() { :; }; claude_fallback() { echo FALLBACK; }; install_claude')
+        self.assertIn("FALLBACK", r.stdout)
+
+    def test_claude_removed_when_off(self):
+        npm = self.data / "npm-cli" / "bin"
+        npm.mkdir(parents=True)
+        (npm / "claude").write_text("x")
+        self.options({"claude_enabled": False})
+        r = self.run_bash('run_npm() { return 1; }; has_avx() { return 0; }; install_extra_npm() { :; }; '
+                          'remove_gemini() { :; }; install_antigravity() { :; }; background_jobs false; wait')
+        self.assertIn("Claude Code removed", r.stdout)
+        self.assertFalse((npm / "claude").exists())
+
+    def test_remote_control_server_starts_after_first_install(self):
+        r = self.run_bash('install_claude() { echo INSTALL; }; cli_version() { echo 2.1.326; }; '
+                          'start_remote_control_server() { echo "RC $1"; }; install_extra_npm() { :; }; '
+                          'remove_gemini() { :; }; install_antigravity() { :; }; background_jobs false true /w; wait')
+        self.assertLess(r.stdout.index("INSTALL"), r.stdout.index("RC /w"))
+
     # ---- graceful stop
 
     def test_graceful_stop_hangs_up_agents_then_stops_terminal(self):

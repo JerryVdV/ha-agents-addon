@@ -11,7 +11,7 @@ if [ "${AUTO_LAUNCH_GEMINI:-false}" = true ] && command -v gemini > /dev/null 2>
     gemini
   fi
 fi
-if [ "${AUTO_LAUNCH_CLAUDE:-off}" != off ]; then
+if [ "${AUTO_LAUNCH_CLAUDE:-off}" != off ] && command -v claude > /dev/null 2>&1; then
   # shellcheck disable=SC2086  # AUTO_LAUNCH_ARGS holds flags by design
   claude $AUTO_LAUNCH_ARGS
 fi
