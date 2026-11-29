@@ -22,7 +22,10 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       addon: ${{ steps.pick.outputs.addon }}
+      registry: ${{ steps.pick.outputs.registry }}
+      image: ${{ steps.pick.outputs.image }}
     steps:
+      - uses: actions/checkout@v7
       - id: pick
         run: |
           REF='${{ github.ref_name }}'
@@ -31,7 +34,14 @@ jobs:
             *)    ADDON=ha_agents ;;
           esac
           echo "addon=$ADDON" >> "$GITHUB_OUTPUT"
-          echo "Building: $ADDON"
+          # The image name comes from the add-on's config.yaml (single source of
+          # truth): 'ghcr.io/jerryvdv/ha-agents-{arch}' -> registry + image.
+          # ghcr only accepts lowercase, and github.repository_owner is 'JerryVdV'.
+          IMG=$(sed -n 's/^image:[[:space:]]*//p' "$ADDON/config.yaml" | tr -d '"' | tr '[:upper:]' '[:lower:]')
+          [ -n "$IMG" ] || { echo "::error::no image: in $ADDON/config.yaml"; exit 1; }
+          echo "registry=${IMG%/*}" >> "$GITHUB_OUTPUT"
+          echo "image=${IMG##*/}" >> "$GITHUB_OUTPUT"
+          echo "Building: $ADDON -> $IMG"
 
   build:
     needs: target
@@ -79,6 +89,6 @@ jobs:
             ${{ github.ref_type == 'tag' && ' ' || '--test' }} \
             --${{ matrix.arch }} \
             --target ${{ needs.target.outputs.addon }} \
-            --image ${{ needs.target.outputs.addon }}-{arch} \
-            --docker-hub ghcr.io/${{ github.repository_owner }} \
+            --image ${{ needs.target.outputs.image }} \
+            --docker-hub ${{ needs.target.outputs.registry }} \
             --addon
