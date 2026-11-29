@@ -47,7 +47,11 @@ So push the tag **before** the branch:
 2. Add an entry to `<addon>/CHANGELOG.md`
 3. Commit, but do not push the branch yet
 4. `git push origin <addon>/v<version>` - the tag carries the commit, CI builds
-   it and publishes `<addon>-{arch}:<version>` to ghcr.io
+   it and publishes `<addon>-{arch}:<version>` to ghcr.io. On a tag the Build
+   workflow first fails if the tag's version differs from `version:` in
+   `<addon>/config.yaml`, and runs Lint and tests on the tagged commit; nothing
+   is pushed unless all of that passes. amd64 and aarch64 build natively on
+   their own runners (no QEMU)
 5. Wait for that workflow to go green, then `git push origin main`
 
 Done in this order nobody ever sees a version whose image does not exist. Confirm
