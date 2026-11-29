@@ -31,6 +31,29 @@ All notable changes to this project will be documented in this file.
   the stable layers before it.
 - `working_directory` is now honoured; `extra_npm_packages` entries starting with `-` are
   rejected and errors are actually reported.
+### Security
+- Headless tasks (`stdin-runner`): `run_id` is sanitized before it is used in the
+  log path (`[A-Za-z0-9._-]`, no leading dot, max 64 characters, fallback `task`),
+  so a value like `../../homeassistant/www/x` can no longer write outside
+  `task-logs`. Events now report the sanitized `run_id`.
+- `prompt_file` must resolve (symlinks followed) to a file under `/share/` or
+  `/homeassistant/`; other paths are refused with "prompt_file not allowed", and a
+  missing file is reported as "prompt_file not found" instead of "no prompt provided".
+- The Supervisor token no longer appears on curl command lines (visible in `ps`) in
+  `stdin-runner` and `playwright-mcp-launch`; the header is passed on stdin.
+
+### Fixed
+- The prompt is fed to `claude -p` on stdin, so prompts over ~128 KiB no longer fail
+  with "Argument list too long".
+- Runs over `task_max_runtime_minutes` are killed 30 s after SIGTERM if they ignore it
+  (`timeout -k 30`), and `claudecode_run_finished` carries `timed_out: true`.
+- An abort sent right after a task no longer misses the run: the runner waits up to
+  5 s for the run's process group before killing it.
+- `playwright-mcp-launch` uses `curl -f -m 10` and also matches `playwright_browser`
+  slugs.
+- Tests: the stdin-runner tests hand the runner the fake `claude` by absolute path
+  (`STDIN_RUNNER_CLAUDE`) and skip when fakes cannot execute, so they can never reach
+  the real Claude CLI.
 
 ## [0.1.0] - 2026-11-29
 

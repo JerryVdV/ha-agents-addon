@@ -9,8 +9,11 @@ Importing it puts the tests dir on sys.path, so sibling helpers import under
 Nothing here touches the network, Home Assistant or real tokens: a test that needs a
 server starts one on 127.0.0.1 itself.
 """
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -44,3 +47,37 @@ def wait_for(predicate, timeout=10, interval=0.05) -> bool:
             return True
         time.sleep(interval)
     return bool(predicate())
+
+
+# ---- scratch dirs that may hold fake executables -----------------------------------------
+def can_exec_in(directory) -> bool:
+    """True if a script written to `directory` can be executed (AppArmor may say no)."""
+    probe = os.path.join(directory, ".exec-probe")
+    try:
+        with open(probe, "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\necho ok\n")
+        os.chmod(probe, 0o755)
+        return subprocess.run([probe], capture_output=True, text=True, timeout=10).stdout == "ok\n"
+    except (OSError, subprocess.SubprocessError):
+        return False
+    finally:
+        try:
+            os.unlink(probe)
+        except OSError:
+            pass
+
+
+def exec_tmpdir(prefix):
+    """A fresh temp dir, preferably one fake executables can run from; returns (path, can_exec).
+
+    Inside the add-on container AppArmor forbids exec from /tmp, so an exec-allowed parent
+    can be named in $HA_AGENTS_TEST_EXEC_DIR; it is tried first. The caller removes the dir.
+    """
+    parent = os.environ.get("HA_AGENTS_TEST_EXEC_DIR")
+    if parent and os.path.isdir(parent):
+        path = tempfile.mkdtemp(prefix=prefix, dir=parent)
+        if can_exec_in(path):
+            return path, True
+        shutil.rmtree(path, ignore_errors=True)
+    path = tempfile.mkdtemp(prefix=prefix)
+    return path, can_exec_in(path)
