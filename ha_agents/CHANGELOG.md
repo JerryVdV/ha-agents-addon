@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **Startup is a script** (`/usr/local/bin/addon-start`) instead of a 170-line inline
+  `CMD` string. Every step logs a warning and carries on when it fails: an invalid
+  `settings.json`/`.claude.json` (backed up and reset), a failed MCP registration or a
+  dead CLI can no longer stop the terminal from starting.
+- **Agent state lives in `/data/claude`** (private to the add-on) instead of
+  `/homeassistant/.claudecode`, which other add-ons can read and which ends up in every
+  HA backup. State from `/homeassistant/.claudecode` is copied once on first start; the
+  original is left in place. `gh` login persists in `/data/gh`.
+- **Web terminal only through ingress**: ttyd listens on a unix socket; the TCP port only
+  accepts the Supervisor's ingress proxy.
+- **Updates no longer delay startup**: Claude Code updates and `extra_npm_packages` run in
+  the background after the terminal is up and install into `/data/npm-cli` /
+  `/data/npm-extra`, so they persist instead of being downloaded again on every boot.
+  Claude's own updater is disabled. On AVX-less CPUs the working fallback version is
+  remembered instead of searched again on every boot.
+- MCP servers are written directly into `~/.claude.json` (no CLI cold starts); stale
+  `Glob`/`Grep`/`Read(/config/**)` allow rules are removed.
+- `working_directory` is now honoured; `extra_npm_packages` entries starting with `-` are
+  rejected and errors are actually reported.
+
 ## [0.1.0] - 2026-11-29
 
 ### Changed
