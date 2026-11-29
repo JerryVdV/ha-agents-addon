@@ -328,7 +328,7 @@ If you would rather have the URL as plain text — to open it on another machine
 - Claude Code's credentials, settings, memory and transcripts live in `/data/claude` (private to this add-on: not visible over Samba/File Editor and only in this add-on's own backup). On first start, state from `/homeassistant/.claudecode` (older versions / the upstream add-on) is copied once; delete that folder after switching over
 - The web terminal is only reachable through Home Assistant ingress: ttyd listens on a unix socket and the TCP port accepts only the Supervisor's ingress proxy
 - File access is limited to mapped directories
-- The add-on runs as root with `full_access`, Docker socket access, and the Supervisor API. Anything that can drive Claude Code here can control your Home Assistant host
+- The add-on runs as root with the Supervisor API (`manager` role) and read-write access to your configuration. Anything that can drive the agents here can control your Home Assistant installation. It does not get Docker access or `full_access`, and the AppArmor profile keeps the image's own tools read-only
 
 ## Troubleshooting
 

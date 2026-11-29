@@ -3,15 +3,14 @@
 profile ha_agents flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
 
-  # Capabilities needed for terminal and networking
-  capability net_admin,
+  # Capabilities needed for terminal and networking. net_admin, dac_override and
+  # dac_read_search were dropped in 0.2.0: nothing configures networking, and the
+  # mapped directories are root-owned.
   capability net_raw,
   capability setgid,
   capability setuid,
   capability chown,
   capability fowner,
-  capability dac_override,
-  capability dac_read_search,
   capability sys_tty_config,
 
   # Network access for Claude API and hass-mcp
@@ -36,12 +35,10 @@ profile ha_agents flags=(attach_disconnected,mediate_deleted) {
   /bin/** ixr,
   /usr/bin/** ixr,
   /usr/lib/** ixmr,
+  # The image's tools are read-only at runtime, so an agent cannot replace ha,
+  # ha-ws, hass-mcp, the stdin runner or another agent's CLI. Runtime updates go
+  # to /data/npm-cli (see addon-start).
   /usr/local/** ixr,
-  # npm's global prefix. Only these two subtrees are writable, so `npm -g` can
-  # install and update Claude Code; without w it fails with EACCES on rename
-  # even as root. The rest of /usr/local stays read-only.
-  /usr/local/bin/** rwixk,
-  /usr/local/lib/node_modules/** rwixk,
   /usr/libexec/** ixr,
 
   # Add-on data (private to this add-on): agent state, runtime CLI updates and
@@ -85,4 +82,10 @@ profile ha_agents flags=(attach_disconnected,mediate_deleted) {
   # collision with hass-mcp; the /usr/local/bin/playwright-mcp symlink
   # resolves through here, so AppArmor needs the /opt path allowed too)
   /opt/playwright-mcp/** ixmr,
+
+  # No debugging or memory access of other processes (tokens live in their env).
+  deny ptrace,
+  deny @{PROC}/*/mem rw,
+  # Add-on options are written by the Supervisor only.
+  deny /data/options.json w,
 }
