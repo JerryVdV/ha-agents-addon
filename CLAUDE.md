@@ -35,7 +35,7 @@ directory. A single module: `make test P=test_login_url.py`. Dotted module names
 
 ## Version Bumping
 
-Every add-on declares `image: ghcr.io/robsonfelix/<addon>-{arch}` in its
+Every add-on declares `image: ghcr.io/jerryvdv/ha-agents-{arch}` in its
 `config.yaml`, so the Supervisor **pulls** that image and never builds locally.
 That makes the release order load-bearing: if `main` announces a version whose
 image is not in the registry yet, every install and update of that add-on fails
@@ -54,8 +54,8 @@ Done in this order nobody ever sees a version whose image does not exist. Confir
 the image landed before step 5:
 
 ```bash
-t=$(curl -s "https://ghcr.io/token?scope=repository:robsonfelix/<addon>-amd64:pull&service=ghcr.io" | jq -r .token)
-curl -s -H "Authorization: Bearer $t" "https://ghcr.io/v2/robsonfelix/<addon>-amd64/tags/list" | jq .tags
+t=$(curl -s "https://ghcr.io/token?scope=repository:jerryvdv/ha-agents-amd64:pull&service=ghcr.io" | jq -r .token)
+curl -s -H "Authorization: Bearer $t" "https://ghcr.io/v2/jerryvdv/ha-agents-amd64/tags/list" | jq .tags
 ```
 
 A change that touches only `config.yaml` (and not the image contents) needs no

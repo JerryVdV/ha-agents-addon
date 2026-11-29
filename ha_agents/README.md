@@ -107,7 +107,7 @@ service:
 ```yaml
 - action: hassio.addon_stdin
   data:
-    addon: XXXXXXXX_claudecode   # your installed slug
+    addon: XXXXXXXX_ha_agents   # your installed slug
     input:
       run_id: morning-report
       prompt: >-
@@ -153,7 +153,7 @@ script:
     sequence:
       - action: hassio.addon_stdin
         data:
-          addon: XXXXXXXX_claudecode
+          addon: XXXXXXXX_ha_agents
           input:
             run_id: "{{ run_id | default('task') }}"
             prompt: "{{ prompt | default('') }}"
@@ -405,5 +405,5 @@ After changing configuration:
 
 ## Support
 
-- [GitHub Issues](https://github.com/robsonfelix/robsonfelix-hass-addons/issues)
+- [GitHub Issues](https://github.com/JerryVdV/ha-agents-addon/issues)
 - [Home Assistant Community](https://community.home-assistant.io/)

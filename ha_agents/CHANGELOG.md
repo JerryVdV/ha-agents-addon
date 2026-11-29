@@ -2,7 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.1.0] - 2026-11-29
+
+### Changed
+- Forked from [robsonfelix/claudecode](https://github.com/robsonfelix/robsonfelix-hass-addons)
+  1.2.78 (including its unreleased fixes below) as **HA Agents** (`ha_agents`).
+  Functionally identical to upstream: same Claude Code setup, same persistent
+  `/homeassistant/.claudecode` directory, so login and memory carry over.
+- Images are published to `ghcr.io/jerryvdv/ha-agents-{arch}`.
+
+## [Unreleased upstream, included in 0.1.0]
 
 ### Fixed
 - An add-on update could ship a **stale Claude Code**. Nothing in the

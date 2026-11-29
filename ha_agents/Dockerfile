@@ -35,10 +35,10 @@ RUN npm install -g corepack@0.35.0 && corepack enable && \
 FROM ${BUILD_FROM}
 
 # Labels
-LABEL maintainer="Robson Felix"
-LABEL org.opencontainers.image.title="Claude Code for Home Assistant"
-LABEL org.opencontainers.image.description="Claude Code CLI with web terminal and HA integration"
-LABEL org.opencontainers.image.source="https://github.com/robsonfelix/robsonfelix-hass-addons"
+LABEL maintainer="JerryVdV (fork of Robson Felix's claudecode)"
+LABEL org.opencontainers.image.title="HA Agents for Home Assistant"
+LABEL org.opencontainers.image.description="Claude Code and Gemini CLI with web terminal and HA integration"
+LABEL org.opencontainers.image.source="https://github.com/JerryVdV/ha-agents-addon"
 LABEL org.opencontainers.image.licenses="MIT"
 
 # Environment setup

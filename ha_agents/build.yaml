@@ -2,7 +2,7 @@ build_from:
   amd64: ghcr.io/home-assistant/amd64-base-python:3.13-alpine3.21
   aarch64: ghcr.io/home-assistant/aarch64-base-python:3.13-alpine3.21
 labels:
-  org.opencontainers.image.title: "Claude Code for Home Assistant"
-  org.opencontainers.image.description: "Claude Code CLI with web terminal and HA integration"
-  org.opencontainers.image.source: "https://github.com/robsonfelix/robsonfelix-hass-addons"
+  org.opencontainers.image.title: "HA Agents for Home Assistant"
+  org.opencontainers.image.description: "Claude Code and Gemini CLI with web terminal and HA integration"
+  org.opencontainers.image.source: "https://github.com/JerryVdV/ha-agents-addon"
   org.opencontainers.image.licenses: "MIT"

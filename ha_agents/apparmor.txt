@@ -1,6 +1,6 @@
 #include <tunables/global>
 
-profile claudecode flags=(attach_disconnected,mediate_deleted) {
+profile ha_agents flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
 
   # Capabilities needed for terminal and networking
