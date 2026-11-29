@@ -110,9 +110,9 @@ configuration:
     name: Tiempo maximo de ejecucion (minutos)
     description: Las ejecuciones headless se terminan despues de estos minutos.
   gemini_enabled:
-    name: "Activar Gemini CLI"
+    name: "Gemini CLI (solo con clave de API)"
     description: >-
-      Configura Gemini CLI (ajustes, MCP de Home Assistant, actualizaciones) al iniciar. El comando `gemini` siempre está instalado; esto solo controla su configuración.
+      Instala Gemini CLI (unos 120 MB, en /data) y lo configura. Solo funciona con una clave de API de Gemini (gemini_auth: api_key): desde junio de 2026 Google ya no atiende cuentas gratuitas ni Google AI Pro/Ultra en Gemini CLI; usa Antigravity para ellas. Desactivado = no se instala y se elimina una copia anterior (se conservan inicio de sesión y ajustes).
   gemini_auth:
     name: "Método de inicio de sesión de Gemini"
     description: >-
@@ -138,9 +138,17 @@ configuration:
     description: >-
       Abre Gemini CLI en su propia ventana de tmux (`gemini`) al iniciar el terminal. Cambia de ventana con Ctrl+b n.
   antigravity_enabled:
-    name: "Activar Antigravity CLI"
+    name: "Antigravity CLI (cuenta de Google / AI Pro / Ultra)"
     description: >-
-      Descarga Antigravity CLI de Google (`agy`) en el primer inicio (en /data, con verificación de checksum; se actualiza solo) y lo conecta con Home Assistant. Úsalo para iniciar sesión con una suscripción Google AI Pro/Ultra: Gemini CLI ya no atiende esas cuentas.
+      Descarga Antigravity CLI de Google (`agy`, unos 230 MB, en /data; checksum verificado, se actualiza solo) y lo conecta con Home Assistant. Úsalo para iniciar sesión con tu cuenta de Google o suscripción AI Pro/Ultra. Desactivado = no se descarga y se elimina una copia anterior (se conservan inicio de sesión y ajustes).
+  task_runner_enabled:
+    name: "Tareas desde Home Assistant (hassio.addon_stdin)"
+    description: >-
+      Permite que las automatizaciones envíen una tarea a Claude con la acción `hassio.addon_stdin` (se ejecuta sin interfaz como root). Desactivado salvo que lo uses.
+  claude_update_channel:
+    name: "Canal de actualización de Claude Code"
+    description: >-
+      `stable`: la versión que Anthropic marca como estable (unos días por detrás, menos sorpresas). `latest`: la versión más nueva. Nunca instala una versión más antigua que la que tienes.
   login_link_notify:
     name: "Enlaces de inicio de sesión como notificación"
     description: >-

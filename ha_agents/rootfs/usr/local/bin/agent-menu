@@ -6,7 +6,7 @@
 # start_menu is on and no auto-launch option is set.
 source /root/.bashrc 2>/dev/null
 
-GEMINI_ENABLED="${GEMINI_ENABLED:-true}"
+GEMINI_ENABLED="${GEMINI_ENABLED:-false}"
 AGY_ENABLED="${AGY_ENABLED:-true}"
 
 draw_menu() {
@@ -57,6 +57,10 @@ run_choice() {
     1|""|2) local -a cmd=(claude "${flags[@]}"); [ "$1" = 2 ] && cmd=(claude --continue "${flags[@]}")
             if [ -n "${TMUX:-}" ]; then open_window claude "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     3|4) [ "$GEMINI_ENABLED" = true ] || return 1
+         if ! command -v gemini > /dev/null 2>&1; then
+           printf '\n  Gemini CLI wordt nog geïnstalleerd (eerste start). Probeer het over een minuut opnieuw.\n'
+           sleep 3; return 0
+         fi
          local -a cmd=(gemini); [ "$1" = 4 ] && cmd=(gemini --resume latest)
          if [ -n "${TMUX:-}" ]; then open_window gemini "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     5|s|S) if [ -n "${TMUX:-}" ]; then open_window shell bash --login

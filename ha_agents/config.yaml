@@ -1,6 +1,6 @@
 name: HA Agents
 description: Run Claude Code and Gemini CLI inside Home Assistant to create automations, debug issues and manage your smart home configuration
-version: "0.8.0"
+version: "0.9.0"
 slug: ha_agents
 image: ghcr.io/jerryvdv/ha-agents-{arch}
 url: https://github.com/JerryVdV/ha-agents-addon
@@ -27,6 +27,9 @@ hassio_api: true
 # what the agents are for. docker_api, full_access and auth_api were dropped in
 # 0.2.0 - nothing used them (no Docker client, no /auth calls).
 hassio_role: manager
+# Seconds the Supervisor waits on stop/update: the agents get a hangup and a few seconds
+# to save their sessions (graceful_stop in addon-start).
+timeout: 20
 map:
   - homeassistant_config:rw
   - ssl:ro
@@ -52,7 +55,7 @@ options:
   extra_npm_packages: []
   remote_control_server: false
   remote_control_permission_mode: default
-  gemini_enabled: true
+  gemini_enabled: false
   gemini_auth: google
   gemini_api_key: ""
   gemini_model: ""
@@ -60,6 +63,8 @@ options:
   auto_update_gemini: true
   auto_launch_gemini: false
   antigravity_enabled: true
+  claude_update_channel: stable
+  task_runner_enabled: false
   login_link_notify: true
   login_notify_service: ""
   terminal_input: true
@@ -92,6 +97,8 @@ schema:
   auto_update_gemini: bool
   auto_launch_gemini: bool
   antigravity_enabled: bool
+  claude_update_channel: list(stable|latest)
+  task_runner_enabled: bool
   login_link_notify: bool
   login_notify_service: str?
   terminal_input: bool

@@ -3,7 +3,7 @@
 # tmux). Opens a "gemini" window once when auto_launch_gemini is on, then runs Claude when
 # auto_launch_claude is on, and always ends in a login shell so you can keep working.
 source /root/.bashrc 2>/dev/null
-if [ "${AUTO_LAUNCH_GEMINI:-false}" = true ]; then
+if [ "${AUTO_LAUNCH_GEMINI:-false}" = true ] && command -v gemini > /dev/null 2>&1; then
   if [ -n "${TMUX:-}" ]; then
     tmux list-windows -F '#W' 2>/dev/null | grep -qx gemini \
       || tmux new-window -d -n gemini "gemini; exec bash --login"

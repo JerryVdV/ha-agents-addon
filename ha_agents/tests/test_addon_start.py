@@ -306,7 +306,7 @@ class TestAddonStart(unittest.TestCase):
         self.assertNotIn("agent-menu", r.stdout)
 
     def test_gemini_auto_launch_exported(self):
-        self.options({"auto_launch_gemini": True})
+        self.options({"auto_launch_gemini": True, "gemini_enabled": True})
         r = self.stubbed_main('export CLI_VERSION=2.5.0; start_terminal() { echo "G=$AUTO_LAUNCH_GEMINI C=$AUTO_LAUNCH_CLAUDE cmd=$2"; exit 0; }')
         self.assertIn("G=true C=off cmd=tmux new-session -A -s claude -n shell -c /homeassistant /usr/local/bin/agent-launch", r.stdout)
 

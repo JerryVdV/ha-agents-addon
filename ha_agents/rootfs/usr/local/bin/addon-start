@@ -272,14 +272,18 @@ prune_stale_cli() {
   fi
 }
 
-# update_cli <npm package> <binary> <option key>: background, never blocks the terminal.
+# update_cli <npm package> <binary> <option key> [dist-tag]: background, never blocks the
+# terminal. Follows the npm dist-tag (Claude: claude_update_channel, default "stable") and
+# never installs an older version than the one that runs now.
 update_cli() {
-  local pkg=$1 bin=$2 key=$3 current latest
+  local pkg=$1 bin=$2 key=$3 tag=${4:-latest} current latest
   [ "$(opt_bool "$key" true)" = true ] || { log "$bin auto-update off"; return 0; }
   current=$(cli_version "$bin")
-  latest=$(run_npm "$NPM_CLI" view "$pkg" version 2>/dev/null || true)
+  latest=$(run_npm "$NPM_CLI" view "$pkg@$tag" version 2>/dev/null | tail -1 || true)
   [ -n "$latest" ] || { warn "$bin: npm registry unreachable; keeping ${current:-the installed version}"; return 0; }
-  [ "$latest" = "$current" ] && { log "$bin $current is current"; return 0; }
+  if [ -n "$current" ] && version_ge "$current" "$latest"; then
+    log "$bin $current is up to date ($tag: $latest)"; return 0
+  fi
   log "Updating $bin ${current:-?} -> $latest in the background (new sessions use it)"
   if run_npm "$NPM_CLI" install -g --no-fund --no-audit "$pkg@$latest" > /dev/null 2>&1 \
      && [ "$(cli_version "$NPM_CLI/bin/$bin")" = "$latest" ]; then
@@ -324,18 +328,52 @@ install_extra_npm() {
 # First start: download agy from Google (checksum-verified); later it updates itself.
 install_antigravity() { AGY_DIR="$AGY_DIR" /usr/local/bin/agy-install --dir "$AGY_DIR"; }
 
+# Switched off = no disk space: remove the downloaded program, keep sign-in and settings
+# (in /data/gemini), so switching it on again needs no new sign-in.
+remove_antigravity() {
+  [ -e "$AGY_DIR/bin/agy" ] || return 0
+  rm -f "$AGY_DIR/bin/agy" && log "Antigravity CLI removed (antigravity_enabled: false); sign-in and settings kept"
+}
+
+# Gemini CLI is not in the image (0.9.0): installed into /data/npm-cli when gemini_enabled is
+# on, at the version this release was tested with; auto_update_gemini takes it further.
+GEMINI_PKG=@google/gemini-cli
+GEMINI_PIN_FILE="${GEMINI_PIN_FILE:-/usr/share/ha-agents/gemini-cli-version}"
+install_gemini() {
+  [ -x "$NPM_CLI/bin/gemini" ] && return 0
+  local pin; pin=$(cat "$GEMINI_PIN_FILE" 2>/dev/null || echo latest)
+  log "Installing Gemini CLI $pin (gemini_enabled: true)"
+  if run_npm "$NPM_CLI" install -g --no-fund --no-audit "$GEMINI_PKG@$pin" > /dev/null 2>&1 \
+     && [ -n "$(cli_version "$NPM_CLI/bin/gemini")" ]; then
+    log "Gemini CLI $(cli_version "$NPM_CLI/bin/gemini") installed"
+  else
+    warn "Gemini CLI could not be installed; try again with a restart"
+    run_npm "$NPM_CLI" uninstall -g "$GEMINI_PKG" > /dev/null 2>&1 || true; return 1
+  fi
+}
+remove_gemini() {
+  [ -e "$NPM_CLI/bin/gemini" ] || [ -d "$NPM_CLI/lib/node_modules/$GEMINI_PKG" ] || return 0
+  run_npm "$NPM_CLI" uninstall -g "$GEMINI_PKG" > /dev/null 2>&1 \
+    || rm -rf "$NPM_CLI/lib/node_modules/$GEMINI_PKG" "$NPM_CLI/bin/gemini"
+  log "Gemini CLI removed (gemini_enabled: false); sign-in and settings kept"
+}
+
 background_jobs() {
   local claude_ok=$1
   (
     if [ "$claude_ok" != true ] && ! has_avx; then step "claude fallback" claude_fallback
-    elif has_avx; then step "claude update" update_cli @anthropic-ai/claude-code claude auto_update_claude
+    elif has_avx; then step "claude update" update_cli @anthropic-ai/claude-code claude auto_update_claude "$(opt '.claude_update_channel // "stable"')"
     else warn "auto_update_claude skipped: this CPU lacks AVX"
     fi
-    if [ "$(opt_bool gemini_enabled true)" = true ]; then
-      step "gemini update" update_cli @google/gemini-cli gemini auto_update_gemini
+    if [ "$(opt_bool gemini_enabled false)" = true ]; then
+      step "gemini install" install_gemini && step "gemini update" update_cli "$GEMINI_PKG" gemini auto_update_gemini
+    else
+      step "gemini removal" remove_gemini
     fi
     if [ "$(opt_bool antigravity_enabled true)" = true ]; then
       step "antigravity install" install_antigravity
+    else
+      step "antigravity removal" remove_antigravity
     fi
     step "extra npm packages" install_extra_npm
   ) &
@@ -393,15 +431,31 @@ start_ingress_front() {
     done ) &
 }
 
-start_terminal() { # replaces this process
+# graceful_stop: on stop/restart/update the agents get a hangup and a few seconds to save
+# their session before the terminal goes; previously everything was killed at once.
+# config.yaml's `timeout` gives the Supervisor room to wait for this.
+graceful_stop() {
+  log "Stopping: giving the agents a few seconds to save their sessions"
+  local p
+  for p in $(tmux list-panes -a -F '#{pane_pid}' 2>/dev/null); do kill -HUP "$p" 2>/dev/null || true; done
+  sleep "${STOP_GRACE_SECONDS:-4}"
+  tmux kill-server 2>/dev/null || true
+  [ -n "${TTYD_PID:-}" ] && kill -TERM "$TTYD_PID" 2>/dev/null
+  exit 0
+}
+
+start_terminal() { # runs ttyd until the add-on stops
   local font colors shell wd=$1 shellcmd=$2
   font=$(opt '.terminal_font_size // 14'); colors=$(terminal_colors)
   cd "$wd" || cd /homeassistant
   # shellcheck disable=SC2086  # shellcmd is a command line by design
-  exec ttyd --interface "$TTYD_SOCKET" --writable --ping-interval 30 --max-clients 5 \
+  ttyd --interface "$TTYD_SOCKET" --writable --ping-interval 30 --max-clients 5 \
     --index /usr/share/ttyd/index.html \
     -t "fontSize=$font" -t fontFamily=Monaco,Consolas,monospace -t scrollback=20000 \
-    -t "theme=$colors" $shellcmd
+    -t "theme=$colors" $shellcmd &
+  TTYD_PID=$!
+  trap graceful_stop TERM INT
+  wait "$TTYD_PID"
 }
 
 # Sign-in links in the terminal -> clickable HA notification (and optional push).
@@ -447,8 +501,7 @@ main() {
 
   export AGY_ENABLED; AGY_ENABLED=$(opt_bool antigravity_enabled true)
   if [ "$AGY_ENABLED" = true ]; then step "antigravity settings" configure_antigravity; fi
-  if [ "$(opt_bool gemini_enabled true)" = true ]; then
-    prune_stale_cli @google/gemini-cli gemini
+  if [ "$(opt_bool gemini_enabled false)" = true ]; then
     gemini_env
     step "gemini settings" configure_gemini
   else
@@ -464,9 +517,9 @@ main() {
   case "$autolaunch" in continue) AUTO_LAUNCH_ARGS="--continue $flags" ;; new) AUTO_LAUNCH_ARGS="$flags" ;; *) AUTO_LAUNCH_ARGS="" ;; esac
   export CLAUDE_FLAGS="$flags" AUTO_LAUNCH_ARGS
   local gemini_launch; gemini_launch=$(opt_bool auto_launch_gemini false)
-  [ "$(opt_bool gemini_enabled true)" = true ] || gemini_launch=false
+  [ "$(opt_bool gemini_enabled false)" = true ] || gemini_launch=false
   export AUTO_LAUNCH_CLAUDE="$autolaunch" AUTO_LAUNCH_GEMINI="$gemini_launch"
-  export GEMINI_ENABLED; GEMINI_ENABLED=$(opt_bool gemini_enabled true)
+  export GEMINI_ENABLED; GEMINI_ENABLED=$(opt_bool gemini_enabled false)
   local menu; menu=$(opt_bool start_menu true)
   log "Auto-launch: claude=$autolaunch gemini=$gemini_launch"
   [ "$remote" = true ] && export CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX="$(opt '.remote_control_session_prefix // "HomeAssistant"')"
@@ -476,7 +529,8 @@ main() {
     else step "remote control server" start_remote_control_server "$wd"; fi
   fi
 
-  step "stdin runner" start_stdin_runner
+  if [ "$(opt_bool task_runner_enabled false)" = true ]; then step "stdin runner" start_stdin_runner
+  else log "Task runner (hassio.addon_stdin) off - turn on task_runner_enabled to use it"; fi
   step "login link watcher" start_login_link_watcher "$persist"
   step "terminal input" start_terminal_input "$persist"
   background_jobs "$claude_ok"

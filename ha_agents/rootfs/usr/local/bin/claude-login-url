@@ -23,7 +23,10 @@ if ! tmux has-session -t "$SESSION" 2>/dev/null; then
     exit 1
 fi
 
-url=$(tmux capture-pane -p -J -t "$SESSION" -S -500 2>/dev/null \
+# Every pane of every tab: with Claude, Gemini and Antigravity in their own tabs, "-t claude"
+# would only read the active one.
+url=$(tmux list-panes -a -F '#{pane_id}' 2>/dev/null | while read -r pane; do
+        tmux capture-pane -p -J -t "$pane" -S -500 2>/dev/null; done \
     | grep -oE "https://(claude\.(com|ai)|console\.anthropic\.com|platform\.claude\.com)[^[:space:]\"'\`)<>]*" \
     | tail -1)
 

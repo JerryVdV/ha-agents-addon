@@ -170,6 +170,9 @@ claude --continue
 
 ## Headless Runs from Automations
 
+**Off by default** (0.9.0): turn on `task_runner_enabled` first. Tasks run headless as
+root, so only enable it when you use it.
+
 Any Home Assistant automation can start a headless Claude Code session and
 pass the entire task as data, using the built-in `hassio.addon_stdin`
 service:
@@ -254,6 +257,10 @@ Then: `action: script.claude_agent` with `prompt:` / `run_id:` data.
 | `working_directory` | Start directory | /homeassistant |
 | `session_persistence` | Use tmux for persistent sessions | true |
 | `auto_update_claude` | Auto-update Claude Code on startup (rolls back automatically if the new release cannot run) | true |
+| `claude_update_channel` | Which Claude Code release updates follow: `stable` (marked stable by Anthropic, a few days behind) or `latest`. Never installs an older version than you have | stable |
+| `antigravity_enabled` | Antigravity CLI (`agy`) for Google accounts and AI Pro/Ultra. Downloaded from Google into `/data` (~230 MB); off = not downloaded, an earlier copy is removed (sign-in kept) | true |
+| `gemini_enabled` | Gemini CLI, **only with a Gemini API key** (`gemini_auth: api_key`). Installed into `/data` (~120 MB) when on; off = removed (sign-in kept) | false |
+| `task_runner_enabled` | Accept tasks from automations via `hassio.addon_stdin` (see *Headless Runs*). Runs as root; off unless you use it | false |
 | `auto_launch_claude` | Start Claude Code automatically when the terminal opens: `off` (plain shell), `new` (fresh session), or `continue` (resume the last session). Exiting Claude drops you into a shell | off |
 | `enable_remote_control` | View and steer the session from claude.ai/code or the Claude mobile app. See the security note below | false |
 | `remote_control_session_prefix` | Prefix for auto-generated Remote Control session names | HomeAssistant |
