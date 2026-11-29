@@ -53,8 +53,32 @@ No keys are needed in the add-on configuration for Claude; credentials stay in `
 to click or copy. The add-on spots them (Claude, Gemini/Google, `gh auth login`) and shows
 them as a **Home Assistant notification** with a clickable link (bell icon in the sidebar);
 for GitHub the one-time code is in the notification too. Set `login_notify_service`
-(e.g. `notify.mobile_app_my_phone`) to also get a push you can tap. Codes you have to paste
-back go into the terminal as usual. Turn it off with `login_link_notify: false`.
+(e.g. `notify.mobile_app_my_phone`) to also get a push you can tap. Turn it off with `login_link_notify: false`.
+
+**Pasting doesn't work?** (common in the HA app and mobile browsers) Send the text from
+Home Assistant instead - it is typed into the terminal, followed by Enter:
+
+- tap **Code invoeren** on the sign-in push (iOS text field) and paste the code there, or
+- fire the event `ha_agents_type_text` with `{"text": "...", "enter": true}`, e.g. from a
+  dashboard text field:
+
+  ```yaml
+  input_text:
+    agents_input: {name: "Send to terminal", max: 255}
+  automation:
+    - triggers: [{trigger: state, entity_id: input_text.agents_input}]
+      conditions: "{{ trigger.to_state.state not in ['', 'unknown', 'unavailable'] }}"
+      actions:
+        - event: ha_agents_type_text
+          event_data: {text: "{{ trigger.to_state.state }}", enter: true}
+        - action: input_text.set_value
+          target: {entity_id: input_text.agents_input}
+          data: {value: ""}
+  ```
+
+  Exclude that helper from the recorder so codes do not end up in the history.
+Only one line of printable text (max 512 characters) is typed; control characters are
+dropped. Option `terminal_input` (default on) controls this.
 
 ### Moving from the Claude Code add-on
 

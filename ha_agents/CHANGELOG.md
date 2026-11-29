@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0] - 2026-11-29
+
+### Added
+- **Text input from Home Assistant** (`terminal_input`, default on), for when pasting into
+  the web terminal does not work: the sign-in push now has a **Code invoeren** button
+  (iOS text field), and the event `ha_agents_type_text` (`text`, `enter`) types text into
+  the terminal - e.g. from a dashboard text field. One line of printable text, max 512
+  characters.
+- `ha-ws --follow`: keep printing subscribed events as JSON lines.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

@@ -1,0 +1,73 @@
+#!/bin/bash
+# terminal-input - type text into the terminal from Home Assistant, for when pasting into
+# the web terminal does not work (the HA app and mobile browsers have no paste menu).
+#
+# Listens for two Home Assistant events and types the text into the active pane of the
+# terminal's tmux session (followed by Enter unless "enter": false):
+#   * mobile_app_notification_action with action HA_AGENTS_CODE - the "Code invoeren"
+#     button on the sign-in push of login-link-watcher (iOS text input: reply_text)
+#   * ha_agents_type_text {"text": "...", "enter": true} - fire it from a script or
+#     automation, e.g. from a text field on a dashboard
+#
+# Only printable text, at most 512 characters, one line: it is meant for codes and short
+# answers, not for commands to be smuggled in with control characters. Firing these events
+# needs HA admin rights (or an automation an admin wrote), like hassio.addon_stdin.
+set -u
+
+MAX_LEN=512
+SESSION="${TERMINAL_INPUT_SESSION:-claude}"
+ACTION=HA_AGENTS_CODE
+
+# clean_text: one line of printable characters, trimmed, at most MAX_LEN.
+clean_text() {
+  local t
+  t=$(printf '%s' "$1" | tr '\r\n\t' '   ' | LC_ALL=C tr -d '\000-\037\177')
+  t="${t#"${t%%[![:space:]]*}"}"; t="${t%"${t##*[![:space:]]}"}"
+  printf '%s' "${t:0:$MAX_LEN}"
+}
+
+type_into_terminal() { # <text> <enter true|false>
+  local text; text=$(clean_text "$1")
+  [ -n "$text" ] || { echo "[WARN] terminal input: empty text ignored" >&2; return 1; }
+  tmux has-session -t "$SESSION" 2>/dev/null || { echo "[WARN] terminal input: no terminal session open" >&2; return 1; }
+  tmux send-keys -t "$SESSION:" -l -- "$text" || return 1
+  [ "$2" = false ] || tmux send-keys -t "$SESSION:" Enter
+  echo "[INFO] terminal input: typed ${#text} characters into the terminal"
+}
+
+# handle_event <event json>: dispatch one event line from `ha-ws --follow`.
+handle_event() {
+  local type text enter
+  type=$(jq -r '.event_type // empty' <<< "$1" 2>/dev/null) || return 0
+  case "$type" in
+    mobile_app_notification_action)
+      [ "$(jq -r '.data.action // empty' <<< "$1")" = "$ACTION" ] || return 0
+      text=$(jq -r '.data.reply_text // empty' <<< "$1"); enter=true ;;
+    ha_agents_type_text)
+      text=$(jq -r '.data.text // empty' <<< "$1")
+      enter=$(jq -r 'if .data.enter == false then "false" else "true" end' <<< "$1") ;;
+    *) return 0 ;;
+  esac
+  type_into_terminal "$text" "$enter"
+}
+
+main() {
+  local delay=5 start
+  while true; do
+    start=$(date +%s)
+    ha-ws --follow '[{"type":"subscribe_events","event_type":"mobile_app_notification_action"},
+                     {"type":"subscribe_events","event_type":"ha_agents_type_text"}]' 2>&1 \
+      | while read -r line; do
+          case "$line" in
+            '{"id"'*) ;;   # subscription acknowledgements
+            '{'*) handle_event "$line" ;;
+            *) echo "[WARN] terminal input: $line" >&2 ;;
+          esac
+        done
+    # Reconnect with backoff; a connection that lived 10 minutes resets it.
+    [ $(( $(date +%s) - start )) -gt 600 ] && delay=5
+    sleep "$delay"; delay=$(( delay < 300 ? delay * 2 : 300 ))
+  done
+}
+
+[ "${TERMINAL_INPUT_NO_MAIN:-0}" = 1 ] || main "$@"

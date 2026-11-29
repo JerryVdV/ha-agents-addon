@@ -65,7 +65,9 @@ notify() {
   if [ -n "$NOTIFY_SERVICE" ]; then
     local domain=${NOTIFY_SERVICE%%.*} service=${NOTIFY_SERVICE#*.}
     call_service "$domain" "$service" "$(jq -nc --arg n "$name" --arg u "$url" \
-      --arg c "$code" '{title: ("Inloglink: " + $n), message: ("Tik om in te loggen bij \($n)." + (if $c != "" then " Code: \($c)" else "" end)), data: {url: $u, clickAction: $u}}')" \
+      --arg c "$code" '{title: ("Inloglink: " + $n), message: ("Tik om in te loggen bij \($n)." + (if $c != "" then " Code: \($c)" else "" end)), data: {url: $u, clickAction: $u, tag: "ha_agents_login_link",
+               actions: [{action: "HA_AGENTS_CODE", title: "Code invoeren", behavior: "textInput",
+                          textInputButtonTitle: "Naar terminal", textInputPlaceholder: "Plak de code"}]}}')" \
       || echo "[WARN] login links: push via $NOTIFY_SERVICE failed" >&2
   fi
   echo "[INFO] login links: sign-in link for $name sent to Home Assistant notifications"

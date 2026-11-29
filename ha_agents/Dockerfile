@@ -236,8 +236,8 @@ WORKDIR /homeassistant
 
 # Startup script (persistence in /data, Claude settings and MCP, background updates,
 # terminal via ingress only). See rootfs/usr/local/bin/addon-start.
-COPY rootfs/usr/local/bin/addon-start rootfs/usr/local/bin/agents-sync-rules rootfs/usr/local/bin/login-link-watcher /usr/local/bin/
-RUN chmod +x /usr/local/bin/addon-start /usr/local/bin/agents-sync-rules /usr/local/bin/login-link-watcher
+COPY rootfs/usr/local/bin/addon-start rootfs/usr/local/bin/agents-sync-rules rootfs/usr/local/bin/login-link-watcher rootfs/usr/local/bin/terminal-input /usr/local/bin/
+RUN chmod +x /usr/local/bin/addon-start /usr/local/bin/agents-sync-rules /usr/local/bin/login-link-watcher /usr/local/bin/terminal-input
 
 # Health check. The terminal listens on a unix socket (only the ingress proxy reaches it
 # over TCP), so probe the socket. Updates no longer run before the terminal starts, so

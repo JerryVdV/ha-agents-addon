@@ -83,6 +83,12 @@ class TestHaWs(unittest.TestCase):
                 for _ in range(40):
                     c.sendall(bytes([0x89, 0]) + frame({"id": 99, "type": "event"}))
                     time.sleep(0.2)
+            elif m["type"] == "events":     # reply, then two events, then close
+                c.sendall(frame({"id": m["id"], "type": "result", "success": True}))
+                for name in ("e1", "e2"):
+                    c.sendall(frame({"id": m["id"], "type": "event", "event": {"event_type": name, "data": {}}}))
+                c.sendall(bytes([0x88, 2]) + (1000).to_bytes(2, "big"))
+                return
             elif m["type"] == "bye":        # server-side close with a code and reason
                 c.sendall(bytes([0x88, 2 + 10]) + (1009).to_bytes(2, "big") + b"too large!")
                 return
@@ -102,6 +108,13 @@ class TestHaWs(unittest.TestCase):
         env.pop("HA_WS_TEST", None)
         rc, out, err = run_cli([sys.executable, HA_WS, '{"type": "get_config"}'], env, timeout=60)
         self.assertNotEqual(rc, 0, "ha-ws used the overridden host without HA_WS_TEST")
+
+    def test_follow_prints_events_after_the_commands(self):
+        # "events" makes the fake server reply, then send two events and close.
+        r = self.run_ws("--follow", '{"type": "events"}')
+        lines = [json.loads(x) for x in r.stdout.splitlines()]
+        self.assertEqual(lines[0]["type"], "result")
+        self.assertEqual([x.get("event_type") for x in lines[1:]], ["e1", "e2"])
 
     def test_greeting_coalesced_with_handshake(self):
         r = self.run_ws('{"type": "get_config"}')
