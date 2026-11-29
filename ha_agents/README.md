@@ -42,12 +42,29 @@ gemini "Why isn't my motion sensor automation working?"
 3. Open **HA Agents** from the sidebar
 
 When you open HA Agents you get a **menu**: `1` Claude Code, `2` Claude (resume last
-session), `3` Gemini CLI, `4` Gemini (resume last session), `5` shell. Leaving an agent
-(`/exit`, Ctrl+D) brings you back to the menu; closing the panel keeps everything running.
-Turn it off with `start_menu: false`; `auto_launch_claude`/`auto_launch_gemini` take
-precedence when set.
+session), `3` Gemini CLI, `4` Gemini (resume last session), `5` shell.
+
+**Switching between Claude and Gemini**: each agent opens in its own **tab** and keeps
+running. The tab bar at the bottom shows `☰ Menu · Claude · Gemini · Shell`:
+
+- **tap a tab** to switch (works on a phone, no keyboard shortcuts needed);
+- on a keyboard: `Alt+0` menu, `Alt+1` Claude, `Alt+2` Gemini, `Alt+3` shell;
+- choosing an agent in the menu again jumps to its tab instead of starting a second one.
+
+Leaving an agent (`/exit`, Ctrl+D) closes its tab and brings you back to the menu; closing
+the panel keeps everything running. Turn the menu off with `start_menu: false`;
+`auto_launch_claude`/`auto_launch_gemini` take precedence when set. (With
+`session_persistence: false` there is no tmux: the agent runs in the menu's place and you
+return to the menu when it exits.)
 
 ### 2. Sign in
+
+**On a phone**: sign-in links are long and the terminal cannot paste. Use:
+- **🔑 Inloggen** (yellow, right in the tab bar) or menu option **6**: the link as one
+  tappable line, then a field for the code that goes to the right agent.
+- **⌨ Invoeren** (top right): a normal text field where long-press → *Paste* works; the
+  text is typed into the active tab.
+- The **Home Assistant notification** (bell) with the link stays until you are signed in.
 
 - **Claude Code**: type `claude` and follow the prompts.
 - **Gemini CLI**: type `gemini`, choose *Login with Google* and open the printed link, or

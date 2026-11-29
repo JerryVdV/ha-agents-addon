@@ -1,0 +1,53 @@
+<!-- HA Agents: "⌨ Invoeren" - a normal text field above the terminal, because the
+     browser terminal (xterm.js) has no paste menu on phones. Long-press in the field to
+     paste, then send: the text is typed into the active tab (agent, sign-in tab, shell).
+     Inserted into ttyd's index.html at build time (see Dockerfile). -->
+<style>
+  #hag-btn { position: fixed; top: 6px; right: 8px; z-index: 1000; font: 600 14px system-ui, sans-serif;
+    background: #89b4fa; color: #1e1e2e; border: 0; border-radius: 8px; padding: 6px 10px; opacity: .9; }
+  #hag-panel { position: fixed; left: 8px; right: 8px; top: 6px; z-index: 1001; display: none;
+    background: #313244; color: #cdd6f4; border-radius: 10px; padding: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.5); font: 14px system-ui, sans-serif; }
+  #hag-panel.open { display: block; }
+  #hag-text { width: 100%; box-sizing: border-box; font: 16px ui-monospace, monospace; padding: 8px;
+    border-radius: 6px; border: 1px solid #585b70; background: #1e1e2e; color: #cdd6f4; }
+  #hag-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  #hag-row button { flex: 1; border: 0; border-radius: 6px; padding: 8px; font: 600 14px system-ui, sans-serif; }
+  #hag-send { background: #a6e3a1; color: #1e1e2e; }
+  #hag-send-noenter { background: #45475a; color: #cdd6f4; }
+  #hag-cancel { background: #45475a; color: #cdd6f4; }
+  #hag-hint { margin-top: 6px; font-size: 12px; color: #9399b2; }
+</style>
+<script>
+// ttyd's app renders into <body> with Preact, which would drop static markup placed there,
+// so the bar is added after the app has rendered.
+window.addEventListener('load', function () { setTimeout(function () {
+  var host = document.createElement('div');
+  host.innerHTML = '<button id="hag-btn" type="button" aria-label="Tekst invoeren">⌨ Invoeren</button> <div id="hag-panel" role="dialog" aria-label="Tekst naar de terminal"> <input id="hag-text" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Plak of typ hier (bijv. een inlogcode)"> <div id="hag-row"> <button id="hag-send" type="button">Verstuur ⏎</button> <button id="hag-send-noenter" type="button">Zonder Enter</button> <button id="hag-cancel" type="button">Sluiten</button> </div> <div id="hag-hint">Gaat naar het actieve tabblad. Tip: kies eerst het juiste tabblad onderin.</div> </div>';
+  document.body.appendChild(host);
+  var btn = document.getElementById('hag-btn'), panel = document.getElementById('hag-panel'),
+      text = document.getElementById('hag-text');
+  function type(data) {
+    var t = window.term;
+    if (!t) return false;
+    // Same path as keystrokes (no bracketed paste), so "\r" really submits.
+    if (typeof t.input === 'function') { t.input(data, true); return true; }
+    if (t._core && t._core.coreService) { t._core.coreService.triggerDataEvent(data, true); return true; }
+    t.paste(data); return true;
+  }
+  function close() { panel.classList.remove('open'); text.value = ''; if (window.term) window.term.focus(); }
+  function send(enter) {
+    // One line, printable characters only (codes and short answers, not scripts).
+    var v = text.value.replace(/[\r\n\t]+/g, ' ').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 512);
+    if (v && type(v + (enter ? '\r' : ''))) close();
+  }
+  btn.addEventListener('click', function () { panel.classList.add('open'); text.focus(); });
+  document.getElementById('hag-send').addEventListener('click', function () { send(true); });
+  document.getElementById('hag-send-noenter').addEventListener('click', function () { send(false); });
+  document.getElementById('hag-cancel').addEventListener('click', close);
+  text.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); send(true); }
+    if (e.key === 'Escape') { close(); }
+  });
+}, 0); });
+</script>

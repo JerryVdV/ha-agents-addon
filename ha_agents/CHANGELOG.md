@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0] - 2026-11-29
+
+### Added
+- **Switch between Claude and Gemini with tabs.** The menu opens each agent in its own
+  tmux window (tab) instead of in its own place, so Claude and Gemini keep running side by
+  side. A tab bar at the bottom (`☰ Menu · Claude · Gemini · Shell`) switches with a tap,
+  also on a phone; `Alt+0..3` on a keyboard. Choosing a running agent again jumps to it.
+- Window names stay fixed (`allow-rename off`), so agents setting the terminal title no
+  longer rename the tab.
+
+- **Signing in without copying long links** (Claude, Gemini/Google, `gh auth login`):
+  when an agent waits for a sign-in, a yellow **🔑 Inloggen** appears in the tab bar (and
+  menu option **6**). It opens a sign-in tab with the link as one tappable line (OSC 8
+  hyperlink) and a field for the code, which is typed into the agent's own tab.
+- **⌨ Invoeren** button in the web terminal: a normal text field where a phone can paste
+  (the browser terminal has no paste menu); the text goes to the active tab.
+- The sign-in notification in Home Assistant now stays until the link is gone from the
+  agent's screen (signed in or tab closed) instead of 15 minutes, so a push that arrives
+  at a bad moment can be ignored. Note: Google sign-in codes for Gemini expire after 5 min.
+
+### Fixed
+- **"Code invoeren" on the sign-in push now types into the agent that asked for it** (the
+  tab where the link appeared), not into whichever tab happens to be active. Before,
+  a Gemini code could end up in the Claude prompt. `ha_agents_type_text` takes an optional
+  `target` (tab name: `claude`, `gemini`, `shell`).
+
 ## [0.6.0] - 2026-11-29
 
 ### Added

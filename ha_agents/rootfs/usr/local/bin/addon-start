@@ -332,13 +332,16 @@ working_dir() {
 # shell_command <session_persistence> <claude auto-launch off|new|continue> <workdir>
 #               <gemini auto-launch true|false> <start menu true|false>
 # Auto-launch options win; otherwise the agent menu (default) or a plain shell.
+# The first tmux window gets a fixed name (menu/claude/shell): the tab bar shows window
+# names and agent-menu finds windows by name.
 shell_command() {
-  local persist=$1 claude=$2 wd=$3 gemini=${4:-false} menu=${5:-false} first="bash --login"
-  if [ "$claude" != off ] || [ "$gemini" = true ]; then first=/usr/local/bin/agent-launch
-  elif [ "$menu" = true ]; then first=/usr/local/bin/agent-menu; fi
+  local persist=$1 claude=$2 wd=$3 gemini=${4:-false} menu=${5:-false} first="bash --login" name=shell
+  if [ "$claude" != off ] || [ "$gemini" = true ]; then
+    first=/usr/local/bin/agent-launch; [ "$claude" != off ] && name=claude || name=shell
+  elif [ "$menu" = true ]; then first=/usr/local/bin/agent-menu; name=menu; fi
   if [ "$persist" = true ]; then
-    if [ "$first" = "bash --login" ]; then echo "tmux new-session -A -s claude -c $wd"
-    else echo "tmux new-session -A -s claude -c $wd $first"; fi
+    if [ "$first" = "bash --login" ]; then echo "tmux new-session -A -s claude -n $name -c $wd"
+    else echo "tmux new-session -A -s claude -n $name -c $wd $first"; fi
   else
     echo "$first"
   fi

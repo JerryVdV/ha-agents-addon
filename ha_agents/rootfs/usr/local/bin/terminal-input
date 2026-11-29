@@ -6,8 +6,11 @@
 # terminal's tmux session (followed by Enter unless "enter": false):
 #   * mobile_app_notification_action with action HA_AGENTS_CODE - the "Code invoeren"
 #     button on the sign-in push of login-link-watcher (iOS text input: reply_text)
-#   * ha_agents_type_text {"text": "...", "enter": true} - fire it from a script or
-#     automation, e.g. from a text field on a dashboard
+#   * ha_agents_type_text {"text": "...", "enter": true, "target": "gemini"} - fire it
+#     from a script or automation, e.g. from a text field on a dashboard. "target" is
+#     optional: a tab (window) name such as claude/gemini/shell; default the active tab.
+# The push button carries the pane the sign-in link appeared in, so a code always goes to
+# the agent that asked for it, whichever tab is active.
 #
 # Only printable text, at most 512 characters, one line: it is meant for codes and short
 # answers, not for commands to be smuggled in with control characters. Firing these events
@@ -26,29 +29,50 @@ clean_text() {
   printf '%s' "${t:0:$MAX_LEN}"
 }
 
-type_into_terminal() { # <text> <enter true|false>
-  local text; text=$(clean_text "$1")
+# resolve_target <pane id %n | window name | "">: where to type. A pane or window of the
+# terminal session that exists; otherwise the active window of the session.
+resolve_target() {
+  local want=$1
+  if [[ "$want" =~ ^%[0-9]+$ ]] && [ "$(tmux display -p -t "$want" '#{session_name}' 2>/dev/null)" = "$SESSION" ]; then
+    echo "$want"; return
+  fi
+  if [[ "$want" =~ ^[a-z][a-z0-9_-]{0,31}$ ]] && tmux list-windows -t "$SESSION" -F '#W' 2>/dev/null | grep -qxF "$want"; then
+    echo "$SESSION:=$want"; return
+  fi
+  echo "$SESSION:"
+}
+
+type_into_terminal() { # <text> <enter true|false> [target: pane %n or window name]
+  local text target; text=$(clean_text "$1")
   [ -n "$text" ] || { echo "[WARN] terminal input: empty text ignored" >&2; return 1; }
   tmux has-session -t "$SESSION" 2>/dev/null || { echo "[WARN] terminal input: no terminal session open" >&2; return 1; }
-  tmux send-keys -t "$SESSION:" -l -- "$text" || return 1
-  [ "$2" = false ] || tmux send-keys -t "$SESSION:" Enter
+  target=$(resolve_target "${3:-}")
+  tmux send-keys -t "$target" -l -- "$text" || return 1
+  [ "$2" = false ] || tmux send-keys -t "$target" Enter
   echo "[INFO] terminal input: typed ${#text} characters into the terminal"
 }
 
 # handle_event <event json>: dispatch one event line from `ha-ws --follow`.
 handle_event() {
-  local type text enter
+  local type text enter action target=""
   type=$(jq -r '.event_type // empty' <<< "$1" 2>/dev/null) || return 0
   case "$type" in
     mobile_app_notification_action)
-      [ "$(jq -r '.data.action // empty' <<< "$1")" = "$ACTION" ] || return 0
+      # HA_AGENTS_CODE (active tab) or HA_AGENTS_CODE_<n> (the tab of pane %<n>).
+      action=$(jq -r '.data.action // empty' <<< "$1")
+      case "$action" in
+        "$ACTION") ;;
+        "${ACTION}_"*) target="%${action#"${ACTION}_"}" ;;
+        *) return 0 ;;
+      esac
       text=$(jq -r '.data.reply_text // empty' <<< "$1"); enter=true ;;
     ha_agents_type_text)
       text=$(jq -r '.data.text // empty' <<< "$1")
+      target=$(jq -r '.data.target // empty' <<< "$1")
       enter=$(jq -r 'if .data.enter == false then "false" else "true" end' <<< "$1") ;;
     *) return 0 ;;
   esac
-  type_into_terminal "$text" "$enter"
+  type_into_terminal "$text" "$enter" "$target"
 }
 
 main() {

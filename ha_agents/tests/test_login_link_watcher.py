@@ -1,7 +1,7 @@
 """login-link-watcher: sign-in links in the terminal become HA notifications.
 
-The script is sourced with LOGIN_LINK_NO_MAIN=1; `capture_panes` is replaced by a shell
-function that prints prepared terminal text, and a local HTTP server stands in for the
+The script is sourced with LOGIN_LINK_NO_MAIN=1; `links_in_panes` is replaced by a shell
+function that runs find_links on prepared terminal text (as pane %7), and a local HTTP server stands in for the
 Supervisor proxy (LOGIN_LINK_SUPERVISOR_URL) and records the service calls.
 """
 import json
@@ -65,7 +65,7 @@ class TestLoginLinkWatcher(unittest.TestCase):
         env = dict(os.environ, LOGIN_LINK_NO_MAIN="1", SUPERVISOR_TOKEN=TOKEN,
                    LOGIN_LINK_SUPERVISOR_URL=self.sup.url, LOGIN_LINK_STATE=str(self.tmp / "seen"),
                    LOGIN_LINK_NOTIFY_SERVICE=notify_service)
-        r = subprocess.run(["bash", "-c", f"source '{WATCHER}'\ncapture_panes() {{ cat '{self.screen}'; }}\n{body}"],
+        r = subprocess.run(["bash", "-c", f"source '{WATCHER}'\nlinks_in_panes() {{ find_links %7 < '{self.screen}'; }}\n{body}"],
                            env=env, capture_output=True, text=True, timeout=30, check=False)
         return r
 
@@ -74,11 +74,11 @@ class TestLoginLinkWatcher(unittest.TestCase):
                   f"Please visit the following URL to authorize the application:\n\n{GOOGLE_URL}\n"
                   "! First copy your one-time code: 4AB7-4529\nOpen this URL to continue in your web browser: "
                   "https://github.com/login/device\nhttps://example.com/not-a-login\n")
-        r = self.run_watcher("capture_panes | find_links", screen)
+        r = self.run_watcher("links_in_panes", screen)
         rows = [line.split("\t") for line in r.stdout.strip().splitlines()]
-        self.assertIn(["Claude", CLAUDE_URL, ""], rows)
-        self.assertIn(["Gemini (Google)", GOOGLE_URL, ""], rows)
-        self.assertIn(["GitHub", "https://github.com/login/device", "4AB7-4529"], rows)
+        self.assertIn(["Claude", CLAUDE_URL, "%7", ""], rows)
+        self.assertIn(["Gemini (Google)", GOOGLE_URL, "%7", ""], rows)
+        self.assertIn(["GitHub", "https://github.com/login/device", "%7", "4AB7-4529"], rows)
         self.assertEqual(len(rows), 3, r.stdout)
 
     def test_new_link_creates_notification_once(self):
@@ -98,13 +98,15 @@ class TestLoginLinkWatcher(unittest.TestCase):
         self.assertEqual(len(push), 1, self.sup.calls)
         self.assertEqual(push[0]["json"]["data"]["url"], "https://github.com/login/device")
         self.assertIn("ABCD-1234", push[0]["json"]["message"])
+        # the code button points at the pane the link was shown in
+        self.assertEqual(push[0]["json"]["data"]["actions"][0]["action"], "HA_AGENTS_CODE_7")
         note = [c for c in self.sup.calls if c["path"].endswith("/persistent_notification/create")][0]
         self.assertIn("ABCD-1234", note["json"]["message"])
 
     def test_links_on_screen_at_start_are_not_announced(self):
         # main() seeds the state with what is already visible; emulate its first line.
-        r = self.run_watcher('mkdir -p "$(dirname "$STATE")"; capture_panes | find_links | '
-                             "awk -F'\\t' '{print $2\" \"$3}' > \"$STATE\"; check_once; echo RC=$?",
+        r = self.run_watcher('mkdir -p "$(dirname "$STATE")"; links_in_panes | '
+                             "awk -F'\\t' '{print $2\" \"$4}' > \"$STATE\"; check_once; echo RC=$?",
                              f"{GOOGLE_URL}\n")
         self.assertIn("RC=1", r.stdout)
         self.assertEqual(self.sup.calls, [])
