@@ -251,6 +251,16 @@ Gemini CLI is installed next to Claude Code. Type `gemini` (or `g`) in the termi
   approves file edits, `plan` is read-only. YOLO mode is only available as a
   command-line flag, on purpose.
 
+## House rules for all agents
+
+Both agents read the same rules:
+
+- `/data/agents/AGENTS.md` - the add-on's rules (paths, `ha`/`ha-ws`, the `.storage`
+  rule, logs, safety). Replaced on every start; don't edit.
+- `/data/agents/AGENTS.user.md` - **your** rules for every agent (language, conventions).
+  Never overwritten. Claude picks up changes live; for Gemini run `agents-sync-rules`
+  (and `/memory refresh` in a running session).
+
 ## Customizing Claude's Instructions
 
 The add-on regenerates `~/.claude/CLAUDE.md` (Claude Code's persistent instructions file) on every start, so don't edit it directly. Put your own instructions in `/data/claude/CLAUDE.user.md` instead: the add-on creates it empty, never modifies it, and `CLAUDE.md` imports it — so anything you write there loads into every Claude Code session and survives restarts and add-on updates.

@@ -14,6 +14,13 @@ All notable changes to this project will be documented in this file.
 - Gemini gets the Home Assistant MCP server (`hass-mcp`); the token is referenced as
   `$HA_TOKEN` and resolved from the environment, never written to `settings.json`.
   `/homeassistant` and `/share` are trusted folders.
+- **Shared house rules**: `/data/agents/AGENTS.md` (from the add-on, replaced on every
+  start) and `/data/agents/AGENTS.user.md` (your own, never overwritten; seeded once
+  from `/homeassistant/.claudecode/AGENTS.user.md` if present). Claude imports both via
+  `CLAUDE.md`; Gemini reads them from a generated `~/.gemini/AGENTS.md`
+  (`agents-sync-rules` regenerates it after you edit your rules). The rules tell other
+  agents where Claude's memory notes are (read-only) and fix the old claim that
+  `/config` does not exist (it is the add-on's own folder).
 - Gemini updates run in the background into `/data/npm-cli` with a smoke test and
   rollback, like Claude Code's; Gemini's own updater is disabled.
 

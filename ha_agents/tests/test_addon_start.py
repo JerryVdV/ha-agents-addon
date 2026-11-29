@@ -44,6 +44,7 @@ class TestAddonStart(unittest.TestCase):
             "HOME_DIR": str(self.home),
             "RUN_DIR": str(self.tmp / "run"),
             "ADDON_CLAUDE_MD": str(self.tmp / "missing-CLAUDE.addon.md"),
+            "ADDON_AGENTS_MD": str(ADDON / "AGENTS.addon.md"),
         }
         r = subprocess.run(["bash", "-c", f"source '{SCRIPT}'\n{body}"], env=env,
                            capture_output=True, text=True, timeout=60, check=False)
@@ -198,6 +199,33 @@ class TestAddonStart(unittest.TestCase):
         for p in self.data.rglob("*"):
             if p.is_file() and p.name != "options.json":
                 self.assertNotIn("AIza-secret-key", p.read_text(errors="ignore"), str(p))
+
+    # ------------------------------------------------------------------ house rules
+
+    def test_agent_rules_installed_and_user_rules_kept(self):
+        self.run_bash("setup_agent_rules")
+        agents = self.data / "agents"
+        self.assertIn("house rules for every agent", (agents / "AGENTS.md").read_text())
+        (agents / "AGENTS.user.md").write_text("Antwoord altijd in het Nederlands.\n")
+        self.run_bash("setup_agent_rules")
+        self.assertEqual((agents / "AGENTS.user.md").read_text(), "Antwoord altijd in het Nederlands.\n")
+        gem = (self.data / "gemini" / "AGENTS.md").read_text()
+        self.assertIn("house rules for every agent", gem)
+        self.assertIn("Antwoord altijd in het Nederlands.", gem)
+
+    def test_user_rules_seeded_once_from_legacy(self):
+        self.legacy.mkdir()
+        (self.legacy / "AGENTS.user.md").write_text("legacy rules")
+        self.run_bash("setup_agent_rules")
+        self.assertEqual((self.data / "agents" / "AGENTS.user.md").read_text(), "legacy rules")
+        (self.legacy / "AGENTS.user.md").write_text("changed later")
+        self.run_bash("setup_agent_rules")
+        self.assertEqual((self.data / "agents" / "AGENTS.user.md").read_text(), "legacy rules")
+
+    def test_claude_md_imports_shared_rules(self):
+        text = (ADDON / "CLAUDE.addon.md").read_text()
+        self.assertIn("@/data/agents/AGENTS.md", text)
+        self.assertIn("@/data/agents/AGENTS.user.md", text)
 
     # ------------------------------------------------------------------ npm extras
 
