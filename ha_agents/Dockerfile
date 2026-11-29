@@ -73,7 +73,6 @@ RUN apk add --no-cache \
     p7zip \
     poppler-utils \
     socat \
-    docker-cli \
     && update-ca-certificates
 
 # Install ttyd static binary (avoids libwebsockets issues); the web client

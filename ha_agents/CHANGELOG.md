@@ -22,6 +22,9 @@ All notable changes to this project will be documented in this file.
   remembered instead of searched again on every boot.
 - MCP servers are written directly into `~/.claude.json` (no CLI cold starts); stale
   `Glob`/`Grep`/`Read(/config/**)` allow rules are removed.
+- **Fewer privileges**: `docker_api`, `full_access` and `auth_api` removed (unused), as
+  are `docker-cli` and the AppArmor capabilities `net_admin`, `dac_override` and
+  `dac_read_search`. `/usr/local` is read-only at runtime, `ptrace` is denied.
 - `working_directory` is now honoured; `extra_npm_packages` entries starting with `-` are
   rejected and errors are actually reported.
 
