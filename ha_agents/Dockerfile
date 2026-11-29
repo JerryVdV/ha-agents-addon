@@ -78,61 +78,31 @@ RUN apk add --no-cache \
 # Install ttyd static binary (avoids libwebsockets issues); the web client
 # it serves comes from the ttyd-client build stage above (see --index).
 ARG BUILD_ARCH
+# Checksums from the release's SHA256SUMS (1.7.7); only amd64 and aarch64 are built.
 RUN case "${BUILD_ARCH}" in \
-        amd64) TTYD_ARCH="x86_64" ;; \
-        aarch64) TTYD_ARCH="aarch64" ;; \
-        armv7|armhf) TTYD_ARCH="armhf" ;; \
-        i386) TTYD_ARCH="i686" ;; \
-        *) TTYD_ARCH="x86_64" ;; \
+        amd64) TTYD_ARCH="x86_64"; TTYD_SHA=8a217c968aba172e0dbf3f34447218dc015bc4d5e59bf51db2f2cd12b7be4f55 ;; \
+        aarch64) TTYD_ARCH="aarch64"; TTYD_SHA=b38acadd89d1d396a0f5649aa52c539edbad07f4bc7348b27b4f4b7219dd4165 ;; \
+        *) echo "unsupported arch ${BUILD_ARCH}"; exit 1 ;; \
     esac && \
     curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors \
         "https://github.com/tsl0922/ttyd/releases/download/1.7.7/ttyd.${TTYD_ARCH}" -o /usr/bin/ttyd && \
+    echo "${TTYD_SHA}  /usr/bin/ttyd" | sha256sum -c - && \
     chmod +x /usr/bin/ttyd
 COPY --from=ttyd-client /ttyd/html/dist/inline.html /usr/share/ttyd/index.html
 
-# Install Claude Code.
-# 2.1.113 replaced the JS entrypoint with a Bun-compiled native binary, whose
-# JavaScriptCore requires AVX. Hosts that lack it - notably VMs exposing the
-# generic kvm64 CPU model - cannot run 2.1.113+ (it deadlocks or dies with
-# SIGILL). Fix that at the hypervisor (Proxmox CPU type "host"), not here.
-# No version is hardcoded: take latest when it runs, otherwise the newest
-# release that passes a smoke test, so the add-on still builds on such hosts.
-# Since config.yaml declares `image:`, users pull this image rather than building
-# it, so this smoke test runs on CI hardware - which always has AVX and therefore
-# cannot speak for the user's CPU. The startup script re-runs this same script
-# when the baked CLI turns out not to run on the host it landed on.
-COPY stdin-runner.sh /usr/local/bin/stdin-runner.sh
-RUN chmod +x /usr/local/bin/stdin-runner.sh
-
-# The package pulls a ~240MB platform-native binary via optional deps, so clean
-# the npm cache and temp dirs in the SAME layer - otherwise ~100MB+ of cache
-# gets baked into the image.
-COPY install-claude.sh /usr/local/bin/install-claude.sh
-# BUILD_VERSION (passed by the Supervisor, and by the builder in CI) is
-# referenced inside the RUN so its value is part of this layer's cache key.
-# Without it nothing in this layer changes on a version-only bump -- and with
-# .dockerignore the build context does not change either -- so the layer cache
-# serves the PREVIOUS build's Claude Code and a new release ships a stale CLI.
-# Reported by @epicfailing in #54. It matters more now that config.yaml declares
-# `image:`: the resolving build happens once in CI, so one stale layer would go
-# out to everyone instead of to a single host.
-ARG BUILD_VERSION
-RUN chmod +x /usr/local/bin/install-claude.sh \
-    && echo "addon $BUILD_VERSION" > /etc/claude-code-built-for \
-    && /usr/local/bin/install-claude.sh \
-    && npm cache clean --force \
-    && rm -rf /root/.npm /tmp/*
-
 # Install hass-mcp for Home Assistant integration and pymodbus for Modbus operations
-RUN pip3 install --no-cache-dir --break-system-packages hass-mcp pymodbus pyserial
+# Pinned; bump deliberately (hass-mcp is what the agents talk to HA through).
+RUN pip3 install --no-cache-dir --break-system-packages \
+    hass-mcp==0.6.1 pymodbus==3.16.2 pyserial==3.5
 
 # Install mbpoll (Modbus command line tool) from source
 RUN apk add --no-cache --virtual .build-deps \
     build-base \
     cmake \
     libmodbus-dev \
-    && git clone https://github.com/epsilonrt/mbpoll.git /tmp/mbpoll \
+    && git clone --depth 1 --branch v1.5.4 https://github.com/epsilonrt/mbpoll.git /tmp/mbpoll \
     && cd /tmp/mbpoll \
+    && test "$(git rev-parse HEAD)" = d541211d0e2451888de11c82fb1604c3d6285b1a \
     && mkdir build && cd build \
     && cmake .. \
     && make \
@@ -157,16 +127,50 @@ RUN npm install -g --prefix=/opt/playwright-mcp @playwright/mcp && \
 # Pinned and retried: a transient DNS failure used to abort the whole build
 # (curl exit 6). Upstream publishes only amd64 and aarch64, so other arches skip
 # the CLI with a warning instead of failing the build on a 404.
+# Checksums of the 5.2.0 release assets; update them together with the version.
 ARG HA_CLI_VERSION=5.2.0
 RUN case "${BUILD_ARCH}" in \
-        amd64|aarch64) \
-            curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors \
-                "https://github.com/home-assistant/cli/releases/download/${HA_CLI_VERSION}/ha_${BUILD_ARCH}" \
-                -o /usr/local/bin/ha && \
-            chmod +x /usr/local/bin/ha ;; \
-        *) \
-            echo "[WARN] Home Assistant CLI is not published for ${BUILD_ARCH}; the 'ha' command will be unavailable" ;; \
-    esac
+        amd64) HA_SHA=701be67aee9f1e092254097a40d006b450d1578641a262258b182237987e7479 ;; \
+        aarch64) HA_SHA=af8c03ccddb65d223d7b7dab1570197b8a2ff8fc7139c1db054d08a91a4f8073 ;; \
+        *) echo "unsupported arch ${BUILD_ARCH}"; exit 1 ;; \
+    esac && \
+    curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors \
+        "https://github.com/home-assistant/cli/releases/download/${HA_CLI_VERSION}/ha_${BUILD_ARCH}" \
+        -o /usr/local/bin/ha && \
+    echo "${HA_SHA}  /usr/local/bin/ha" | sha256sum -c - && \
+    chmod +x /usr/local/bin/ha
+
+# Install Claude Code. Deliberately the LAST install layer: it changes on every
+# release (BUILD_VERSION is in its cache key), so everything before it stays cached
+# and users only re-download this layer and the small COPY layers after it.
+# 2.1.113 replaced the JS entrypoint with a Bun-compiled native binary, whose
+# JavaScriptCore requires AVX. Hosts that lack it - notably VMs exposing the
+# generic kvm64 CPU model - cannot run 2.1.113+ (it deadlocks or dies with
+# SIGILL). Fix that at the hypervisor (Proxmox CPU type "host"), not here.
+# No version is hardcoded: take latest when it runs, otherwise the newest
+# release that passes a smoke test, so the add-on still builds on such hosts.
+# Since config.yaml declares `image:`, users pull this image rather than building
+# it, so this smoke test runs on CI hardware - which always has AVX and therefore
+# cannot speak for the user's CPU. The startup script re-runs this same script
+# when the baked CLI turns out not to run on the host it landed on.
+# The package pulls a ~240MB platform-native binary via optional deps, so clean
+# the npm cache and temp dirs in the SAME layer - otherwise ~100MB+ of cache
+# gets baked into the image.
+COPY install-claude.sh /usr/local/bin/install-claude.sh
+# BUILD_VERSION (passed by the Supervisor, and by the builder in CI) is
+# referenced inside the RUN so its value is part of this layer's cache key.
+# Without it nothing in this layer changes on a version-only bump -- and with
+# .dockerignore the build context does not change either -- so the layer cache
+# serves the PREVIOUS build's Claude Code and a new release ships a stale CLI.
+# Reported by @epicfailing in #54. It matters more now that config.yaml declares
+# `image:`: the resolving build happens once in CI, so one stale layer would go
+# out to everyone instead of to a single host.
+ARG BUILD_VERSION
+RUN chmod +x /usr/local/bin/install-claude.sh \
+    && echo "addon $BUILD_VERSION" > /etc/claude-code-built-for \
+    && /usr/local/bin/install-claude.sh \
+    && npm cache clean --force \
+    && rm -rf /root/.npm /tmp/*
 
 # Create necessary directories (NOT /root/.claude - will be symlinked at runtime)
 RUN mkdir -p \
@@ -201,6 +205,9 @@ RUN chmod +x /usr/local/bin/claude-login-url
 # ha-ws: sends commands to Home Assistant's WebSocket API through the Supervisor
 # proxy (registry updates, lovelace/config/save, ... that the REST API lacks and
 # that must not be done by editing .storage/ while HA runs). Stdlib only.
+COPY stdin-runner.sh /usr/local/bin/stdin-runner.sh
+RUN chmod +x /usr/local/bin/stdin-runner.sh
+
 COPY rootfs/usr/local/bin/ha-ws /usr/local/bin/ha-ws
 RUN chmod +x /usr/local/bin/ha-ws
 

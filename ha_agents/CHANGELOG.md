@@ -25,6 +25,10 @@ All notable changes to this project will be documented in this file.
 - **Fewer privileges**: `docker_api`, `full_access` and `auth_api` removed (unused), as
   are `docker-cli` and the AppArmor capabilities `net_admin`, `dac_override` and
   `dac_read_search`. `/usr/local` is read-only at runtime, `ptrace` is denied.
+- **Build supply chain**: ttyd and the `ha` CLI are verified against SHA-256 checksums;
+  hass-mcp, pymodbus, pyserial and mbpoll are pinned. The Claude Code layer is now the
+  last install layer, so a release no longer rebuilds (and makes users re-download)
+  the stable layers before it.
 - `working_directory` is now honoured; `extra_npm_packages` entries starting with `-` are
   rejected and errors are actually reported.
 ### Security
