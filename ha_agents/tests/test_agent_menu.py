@@ -13,6 +13,7 @@ STUBS = ('clear() { :; }; claude() { echo "CLAUDE $*"; }; gemini() { echo "GEMIN
 class TestAgentMenu(unittest.TestCase):
     def run_menu(self, body, gemini="true"):
         env = dict(os.environ, AGENT_MENU_NO_MAIN="1", GEMINI_ENABLED=gemini, CLAUDE_FLAGS="--remote-control")
+        env.pop("TMUX", None)   # inline mode unless a test sets TMUX
         return subprocess.run(["/bin/bash", "-c", f"source '{MENU}'\n{STUBS}{body}"], env=env,
                               capture_output=True, text=True, timeout=30, check=False)
 
@@ -39,6 +40,40 @@ class TestAgentMenu(unittest.TestCase):
         r = self.run_menu("main < <(printf '1x')")
         self.assertEqual(r.stdout.count("kies een agent"), 3, r.stdout)   # start, after claude, after x
         self.assertIn("CLAUDE", r.stdout)
+
+
+    # ---- inside tmux: each agent gets its own window (tab) and keeps running
+
+    TMUX_STUB = ('tmux() { echo "TMUX $*"; [ "$1" = select-window ] && [ -n "${HAVE:-}" ] '
+                 '&& [[ "$*" == *":=$HAVE"* ]]; }; ')
+
+    def run_tmux(self, body, have=""):
+        return self.run_menu(f"export TMUX=/tmp/sock,1,0 HAVE={have}; {self.TMUX_STUB}{body}")
+
+    def test_tmux_opens_a_named_window_per_agent(self):
+        r = self.run_tmux("run_choice 1; run_choice 3; run_choice 5")
+        self.assertIn("TMUX new-window -n claude", r.stdout)
+        self.assertIn("claude --remote-control", r.stdout)
+        self.assertIn("TMUX new-window -n gemini", r.stdout)
+        self.assertIn("TMUX new-window -n shell", r.stdout)
+        self.assertNotIn("CLAUDE ", r.stdout)   # not run inline
+        # targets are window names in the current session, never the session "claude"
+        self.assertIn("select-window -t :=claude", r.stdout)
+        self.assertNotIn("-t =claude", r.stdout)
+
+    def test_tmux_jumps_to_a_running_agent_instead_of_starting_another(self):
+        r = self.run_tmux("run_choice 2", have="claude")
+        self.assertIn("TMUX select-window -t :=claude", r.stdout)
+        self.assertNotIn("new-window", r.stdout)
+
+    def test_tmux_resume_choices_start_with_resume_flags(self):
+        r = self.run_tmux("run_choice 2; run_choice 4")
+        self.assertIn("claude --continue --remote-control", r.stdout)
+        self.assertIn("gemini --resume latest", r.stdout)
+
+    def test_menu_text_explains_tabs_in_tmux(self):
+        r = self.run_tmux("draw_menu")
+        self.assertIn("tabblad", r.stdout)
 
 
 if __name__ == "__main__":

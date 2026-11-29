@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0] - 2026-11-29
+
+### Added
+- **Switch between Claude and Gemini with tabs.** The menu opens each agent in its own
+  tmux window (tab) instead of in its own place, so Claude and Gemini keep running side by
+  side. A tab bar at the bottom (`☰ Menu · Claude · Gemini · Shell`) switches with a tap,
+  also on a phone; `Alt+0..3` on a keyboard. Choosing a running agent again jumps to it.
+- Window names stay fixed (`allow-rename off`), so agents setting the terminal title no
+  longer rename the tab.
+
 ## [0.6.0] - 2026-11-29
 
 ### Added

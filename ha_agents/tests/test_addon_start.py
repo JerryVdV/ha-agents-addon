@@ -281,25 +281,25 @@ class TestAddonStart(unittest.TestCase):
         wd.mkdir()
         self.options({"auto_launch_claude": "new", "working_directory": str(wd)})
         r = self.stubbed_main("export CLI_VERSION=2.5.0")
-        self.assertIn(f"TERMINAL wd={wd} cmd=tmux new-session -A -s claude -c {wd} /usr/local/bin/agent-launch", r.stdout)
+        self.assertIn(f"TERMINAL wd={wd} cmd=tmux new-session -A -s claude -n claude -c {wd} /usr/local/bin/agent-launch", r.stdout)
         self.assertIn("BACKGROUND true", r.stdout)
 
     def test_shell_command_variants(self):
         r = self.run_bash('for a in "true off false" "true off true" "false new false" "false off true" "false off false"; do '
                           'set -- $a; echo "[$(shell_command $1 $2 /w $3)]"; done')
         self.assertEqual(r.stdout.split(), [
-            "[tmux", "new-session", "-A", "-s", "claude", "-c", "/w]",
-            "[tmux", "new-session", "-A", "-s", "claude", "-c", "/w", "/usr/local/bin/agent-launch]",
+            "[tmux", "new-session", "-A", "-s", "claude", "-n", "shell", "-c", "/w]",
+            "[tmux", "new-session", "-A", "-s", "claude", "-n", "shell", "-c", "/w", "/usr/local/bin/agent-launch]",
             "[/usr/local/bin/agent-launch]",
             "[/usr/local/bin/agent-launch]",
             "[bash", "--login]"])
 
     def test_menu_is_default_and_auto_launch_wins(self):
         r = self.stubbed_main("export CLI_VERSION=2.5.0")
-        self.assertIn("cmd=tmux new-session -A -s claude -c /homeassistant /usr/local/bin/agent-menu", r.stdout)
+        self.assertIn("cmd=tmux new-session -A -s claude -n menu -c /homeassistant /usr/local/bin/agent-menu", r.stdout)
         self.options({"start_menu": False})
         r = self.stubbed_main("export CLI_VERSION=2.5.0")
-        self.assertIn("cmd=tmux new-session -A -s claude -c /homeassistant\n", r.stdout + "\n")
+        self.assertIn("cmd=tmux new-session -A -s claude -n shell -c /homeassistant\n", r.stdout + "\n")
         self.options({"auto_launch_claude": "new"})
         r = self.stubbed_main("export CLI_VERSION=2.5.0")
         self.assertIn("/usr/local/bin/agent-launch", r.stdout)
@@ -308,7 +308,7 @@ class TestAddonStart(unittest.TestCase):
     def test_gemini_auto_launch_exported(self):
         self.options({"auto_launch_gemini": True})
         r = self.stubbed_main('export CLI_VERSION=2.5.0; start_terminal() { echo "G=$AUTO_LAUNCH_GEMINI C=$AUTO_LAUNCH_CLAUDE cmd=$2"; exit 0; }')
-        self.assertIn("G=true C=off cmd=tmux new-session -A -s claude -c /homeassistant /usr/local/bin/agent-launch", r.stdout)
+        self.assertIn("G=true C=off cmd=tmux new-session -A -s claude -n shell -c /homeassistant /usr/local/bin/agent-launch", r.stdout)
 
     def test_missing_working_directory_falls_back(self):
         self.options({"working_directory": "/does/not/exist"})

@@ -1,7 +1,8 @@
 #!/bin/bash
 # agent-menu - what you see when you open HA Agents: pick an agent with one key.
-# The agent runs in this window; when it exits you are back in the menu. Works with the
-# phone keyboard (digits only, no Ctrl/tmux keys needed). Started by addon-start when
+# In tmux each agent gets its own window (tab) and keeps running; without tmux the agent
+# runs here and you return to the menu when it exits. Works with the phone keyboard
+# (digits only, no Ctrl/tmux keys needed). Started by addon-start when
 # start_menu is on and no auto-launch option is set.
 source /root/.bashrc 2>/dev/null
 
@@ -17,18 +18,39 @@ draw_menu() {
     printf '  \033[1m4\033[0m  Gemini CLI – vorige sessie hervatten\n'
   fi
   printf '  \033[1m5\033[0m  Terminal (shell)\n\n'
-  printf '  \033[2mStoppen met een agent (/exit of Ctrl+D) brengt je hier terug.\033[0m\n\n'
+  if [ -n "${TMUX:-}" ]; then
+    printf '  \033[2mElke agent opent in een eigen tabblad en blijft doorlopen.\n'
+    printf '  Wisselen: tik op een tabblad onderin (of Alt+0 menu, Alt+1 Claude,\n'
+    printf '  Alt+2 Gemini, Alt+3 shell). Kies opnieuw om naar een open agent te gaan.\033[0m\n\n'
+  else
+    printf '  \033[2mStoppen met een agent (/exit of Ctrl+D) brengt je hier terug.\033[0m\n\n'
+  fi
   printf '  Kies: '
 }
 
-# run_choice <key>: start what the key stands for; returns 1 for an unknown key.
+# open_window <name> <command...>: in tmux, jump to the window <name> when it exists,
+# otherwise start <command> in a new window with that name. When the agent exits, its
+# window closes and you are back at the menu. Both agents keep running side by side;
+# the tab bar at the bottom (tap) or Alt+0..3 switches between them.
+open_window() {
+  local name=$1; shift
+  if tmux select-window -t ":=$name" 2>/dev/null; then return 0; fi
+  tmux new-window -n "$name" -c "${PWD:-/homeassistant}" \
+    "$(printf '%q ' "$@"); tmux select-window -t :=menu 2>/dev/null"
+}
+
+# run_choice <key>: open what the key stands for; returns 1 for an unknown key.
+# Without tmux (session_persistence off) the agent runs here and returns to the menu.
 run_choice() {
+  local -a flags; read -ra flags <<< "${CLAUDE_FLAGS:-}"
   case "$1" in
-    1|"") clear; claude $CLAUDE_FLAGS ;;
-    2) clear; claude --continue $CLAUDE_FLAGS ;;
-    3) [ "$GEMINI_ENABLED" = true ] || return 1; clear; gemini ;;
-    4) [ "$GEMINI_ENABLED" = true ] || return 1; clear; gemini --resume latest ;;
-    5|s|S) clear; echo "Typ 'exit' om terug te gaan naar het menu."; bash --login ;;
+    1|""|2) local -a cmd=(claude "${flags[@]}"); [ "$1" = 2 ] && cmd=(claude --continue "${flags[@]}")
+            if [ -n "${TMUX:-}" ]; then open_window claude "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
+    3|4) [ "$GEMINI_ENABLED" = true ] || return 1
+         local -a cmd=(gemini); [ "$1" = 4 ] && cmd=(gemini --resume latest)
+         if [ -n "${TMUX:-}" ]; then open_window gemini "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
+    5|s|S) if [ -n "${TMUX:-}" ]; then open_window shell bash --login
+           else clear; echo "Typ 'exit' om terug te gaan naar het menu."; bash --login; fi ;;
     *) return 1 ;;
   esac
   return 0
