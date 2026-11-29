@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.2.0] - 2026-11-29
 
 ### Changed
 - **Startup is a script** (`/usr/local/bin/addon-start`) instead of a 170-line inline

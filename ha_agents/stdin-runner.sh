@@ -33,7 +33,7 @@ DEFAULT_TOOLS=$(jq -c '.default_task_allowed_tools // []' "$OPTS")
 MAX_MINUTES=$(jq -r '.task_max_runtime_minutes // 30' "$OPTS")
 
 LOG_DIR=${STDIN_RUNNER_LOG_DIR:-/config/task-logs}
-mkdir -p "$LOG_DIR" 2>/dev/null || LOG_DIR=/homeassistant/.claudecode/task-logs
+mkdir -p "$LOG_DIR" 2>/dev/null || LOG_DIR=/data/claude/task-logs
 mkdir -p "$LOG_DIR"
 
 RUN_DIR=${STDIN_RUNNER_RUN_DIR:-/tmp/claudecode-task}

@@ -119,17 +119,20 @@ service:
         - Bash
 ```
 
-- One of `prompt` (inline text) or `prompt_file` (a path visible inside the
-  add-on, e.g. `/share/task.md`) is required; everything else is optional.
+- One of `prompt` (inline text) or `prompt_file` (a file under `/share` or
+  `/homeassistant`, e.g. `/share/task.md`; other paths are refused) is required;
+  everything else is optional. `run_id` is sanitized to `[A-Za-z0-9._-]`
+  (max 64 characters) and events report the sanitized value.
 - `model` and `allowed_tools` fall back to the `default_task_model` /
   `default_task_allowed_tools` add-on options. Headless runs cannot answer
   permission prompts, so the allow-list defines what the agent may do.
-- Runs are serialized (one at a time) and killed after
-  `task_max_runtime_minutes`.
+- Runs are serialized (one at a time) and stopped after
+  `task_max_runtime_minutes` (SIGKILL 30 s later if needed; the finish event
+  then carries `timed_out: true`).
 - The add-on fires Home Assistant events your automations can react to:
   `claudecode_run_started` (`run_id`, `log_path`) and
   `claudecode_run_finished` (`run_id`, `success`, `exit_code`,
-  `duration_seconds`, `log_path`, `output_tail`).
+  `duration_seconds`, `aborted`, `timed_out`, `log_path`, `output_tail`).
 - Transcripts are written to the add-on config directory
   (`task-logs/<run_id>-<timestamp>.log`).
 - Authentication reuses the login you completed in the web terminal.
