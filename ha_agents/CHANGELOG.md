@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.0] - 2026-11-29
+
+### Changed
+- **An agent that is switched off takes no disk space.** Gemini CLI is no longer in the
+  image (about 120 MB less for everyone); it is installed into `/data` only when
+  `gemini_enabled` is on, and removed again when it is switched off. The same for
+  Antigravity (`antigravity_enabled`). Sign-in and settings are kept either way.
+- **Defaults:** Antigravity on, Gemini CLI **off** (since June 2026 it only works with a
+  Gemini API key). Existing installs keep the values they have.
+- **Claude Code updates follow the `stable` channel** (option `claude_update_channel`,
+  `stable` or `latest`) and never go back to an older version than the one installed.
+- **Tasks via `hassio.addon_stdin` are opt-in** (`task_runner_enabled`, default off): they
+  run as root and most installs do not use them.
+- **Graceful stop:** on stop, restart or update the agents get a hangup and a few seconds
+  to save their session before the terminal goes (`timeout: 20` for the Supervisor).
+
+### Fixed
+- `claude-login-url` read only the active tab; it now reads all tabs (Claude, Gemini and
+  Antigravity each have their own). Reported upstream by con-ant in
+  robsonfelix/robsonfelix-hass-addons#59.
+
 ## [0.8.0] - 2026-11-29
 
 ### Added

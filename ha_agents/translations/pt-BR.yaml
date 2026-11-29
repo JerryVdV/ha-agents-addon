@@ -109,9 +109,9 @@ configuration:
     name: Tempo maximo de execucao (minutos)
     description: Execucoes headless sao encerradas apos esse numero de minutos.
   gemini_enabled:
-    name: "Ativar Gemini CLI"
+    name: "Gemini CLI (somente chave de API)"
     description: >-
-      Configura o Gemini CLI (ajustes, MCP do Home Assistant, atualizações) na inicialização. O comando `gemini` está sempre instalado; isto controla apenas a configuração.
+      Instala o Gemini CLI (cerca de 120 MB, em /data) e o configura. Só funciona com uma chave de API do Gemini (gemini_auth: api_key): desde junho de 2026 o Google não atende mais contas gratuitas nem Google AI Pro/Ultra no Gemini CLI; use o Antigravity para elas. Desativado = não instalado, uma cópia anterior é removida (login e ajustes são mantidos).
   gemini_auth:
     name: "Método de login do Gemini"
     description: >-
@@ -137,9 +137,17 @@ configuration:
     description: >-
       Abre o Gemini CLI em sua própria janela do tmux (`gemini`) ao iniciar o terminal. Troque de janela com Ctrl+b n.
   antigravity_enabled:
-    name: "Ativar Antigravity CLI"
+    name: "Antigravity CLI (conta Google / AI Pro / Ultra)"
     description: >-
-      Baixa o Antigravity CLI do Google (`agy`) na primeira inicialização (em /data, com checksum verificado; ele se atualiza sozinho) e o conecta ao Home Assistant. Use para entrar com uma assinatura Google AI Pro/Ultra: o Gemini CLI não atende mais essas contas.
+      Baixa o Antigravity CLI do Google (`agy`, cerca de 230 MB, em /data; checksum verificado, atualiza sozinho) e o conecta ao Home Assistant. Use para entrar com sua conta Google ou assinatura AI Pro/Ultra. Desativado = não baixado, uma cópia anterior é removida (login e ajustes são mantidos).
+  task_runner_enabled:
+    name: "Tarefas do Home Assistant (hassio.addon_stdin)"
+    description: >-
+      Permite que automações enviem uma tarefa ao Claude pela ação `hassio.addon_stdin` (executa sem interface como root). Desativado, a menos que você use.
+  claude_update_channel:
+    name: "Canal de atualização do Claude Code"
+    description: >-
+      `stable`: a versão que a Anthropic marca como estável (alguns dias atrás, menos surpresas). `latest`: a versão mais nova. Nunca instala uma versão mais antiga do que a que você tem.
   login_link_notify:
     name: "Links de login como notificação"
     description: >-

@@ -110,9 +110,9 @@ configuration:
       actions sures ; "plan" se limite a planifier ; "dontAsk" refuse tout ce
       qui n'est pas pre-approuve. Ne s'applique que si le serveur est actif.
   gemini_enabled:
-    name: "Activer Gemini CLI"
+    name: "Gemini CLI (clé API uniquement)"
     description: >-
-      Configure Gemini CLI (paramètres, MCP Home Assistant, mises à jour) au démarrage. La commande `gemini` est toujours installée ; ceci ne contrôle que sa configuration.
+      Installe Gemini CLI (environ 120 Mo, dans /data) et le configure. Fonctionne uniquement avec une clé API Gemini (gemini_auth: api_key) : depuis juin 2026, Google ne sert plus les comptes gratuits ni Google AI Pro/Ultra dans Gemini CLI ; utilisez Antigravity pour ceux-là. Désactivé = non installé, une copie précédente est supprimée (connexion et paramètres conservés).
   gemini_auth:
     name: "Méthode de connexion Gemini"
     description: >-
@@ -138,9 +138,17 @@ configuration:
     description: >-
       Ouvre Gemini CLI dans sa propre fenêtre tmux (`gemini`) au démarrage du terminal. Changez de fenêtre avec Ctrl+b n.
   antigravity_enabled:
-    name: "Activer Antigravity CLI"
+    name: "Antigravity CLI (compte Google / AI Pro / Ultra)"
     description: >-
-      Télécharge Antigravity CLI de Google (`agy`) au premier démarrage (dans /data, somme de contrôle vérifiée ; il se met à jour lui-même) et le connecte à Home Assistant. À utiliser pour se connecter avec un abonnement Google AI Pro/Ultra : Gemini CLI ne sert plus ces comptes.
+      Télécharge Antigravity CLI de Google (`agy`, environ 230 Mo, dans /data ; somme de contrôle vérifiée, mise à jour automatique) et le connecte à Home Assistant. À utiliser pour se connecter avec votre compte Google ou un abonnement AI Pro/Ultra. Désactivé = non téléchargé, une copie précédente est supprimée (connexion et paramètres conservés).
+  task_runner_enabled:
+    name: "Tâches depuis Home Assistant (hassio.addon_stdin)"
+    description: >-
+      Permet aux automatisations d'envoyer une tâche à Claude via l'action `hassio.addon_stdin` (exécutée sans interface en root). Désactivé sauf si vous l'utilisez.
+  claude_update_channel:
+    name: "Canal de mise à jour de Claude Code"
+    description: >-
+      `stable` : la version qu'Anthropic marque comme stable (quelques jours de retard, moins de surprises). `latest` : la version la plus récente. N'installe jamais une version plus ancienne que celle que vous avez.
   login_link_notify:
     name: "Liens de connexion en notification"
     description: >-

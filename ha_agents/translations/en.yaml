@@ -105,9 +105,9 @@ configuration:
       Control Server is on.
 
   gemini_enabled:
-    name: "Enable Gemini CLI"
+    name: "Gemini CLI (API key only)"
     description: >-
-      Set up Gemini CLI (settings, Home Assistant MCP, updates) at startup. The `gemini` command is always installed; this only controls its configuration.
+      Install Gemini CLI (about 120 MB, into /data) and set it up. Only works with a Gemini API key (gemini_auth: api_key): since June 2026 Google no longer serves free and Google AI Pro/Ultra accounts in Gemini CLI - use Antigravity for those. Off = not installed, a copy from before is removed (sign-in and settings are kept).
   gemini_auth:
     name: "Gemini sign-in method"
     description: >-
@@ -133,9 +133,17 @@ configuration:
     description: >-
       Open Gemini CLI in its own tmux window (`gemini`) when the terminal starts. Switch windows with Ctrl+b n.
   antigravity_enabled:
-    name: "Enable Antigravity CLI"
+    name: "Antigravity CLI (Google account / AI Pro / Ultra)"
     description: >-
-      Download Google's Antigravity CLI (`agy`) on first start (into /data, checksum-verified; it updates itself) and connect it to Home Assistant. Use this to sign in with a Google AI Pro/Ultra subscription: Gemini CLI no longer serves those accounts.
+      Download Google's Antigravity CLI (`agy`, about 230 MB, into /data; checksum-verified, updates itself) and connect it to Home Assistant. Use this to sign in with your Google account or AI Pro/Ultra subscription. Off = not downloaded, a copy from before is removed (sign-in and settings are kept).
+  task_runner_enabled:
+    name: "Tasks from Home Assistant (hassio.addon_stdin)"
+    description: >-
+      Let automations send Claude a task through the `hassio.addon_stdin` action (runs headless as root). Off unless you use it.
+  claude_update_channel:
+    name: "Claude Code update channel"
+    description: >-
+      `stable`: the release Anthropic marks stable (a few days behind, fewer surprises). `latest`: the newest release. Never installs an older version than the one you have.
   login_link_notify:
     name: "Sign-in links as notification"
     description: >-
