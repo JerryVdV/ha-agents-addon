@@ -37,3 +37,30 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q tmux
       - name: make test
         run: make test
+
+  # Antigravity CLI is downloaded at runtime (proprietary, not in the image). Prove that
+  # agy-install fetches, verifies and runs it on the add-on's base OS - Alpine (musl) - for
+  # both architectures, natively (no QEMU). Network access to Google is needed here.
+  agy-smoke:
+    name: agy on Alpine (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install and run agy in the add-on's base image
+        run: |
+          docker run --rm -v "$PWD/ha_agents/rootfs/usr/local/bin:/w:ro" \
+            ghcr.io/home-assistant/${{ matrix.arch }}-base-python:3.13-alpine3.21 \
+            sh -c 'apk add --no-cache -q bash curl jq coreutils && \
+                   echo "platform: $(bash /w/agy-install --platform)" && \
+                   bash /w/agy-install --dir /tmp/agy && /tmp/agy/bin/agy --version'

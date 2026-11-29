@@ -7,6 +7,7 @@
 source /root/.bashrc 2>/dev/null
 
 GEMINI_ENABLED="${GEMINI_ENABLED:-true}"
+AGY_ENABLED="${AGY_ENABLED:-true}"
 
 draw_menu() {
   printf '\033[2J\033[H'
@@ -16,6 +17,10 @@ draw_menu() {
   if [ "$GEMINI_ENABLED" = true ]; then
     printf '  \033[1m3\033[0m  Gemini CLI\n'
     printf '  \033[1m4\033[0m  Gemini CLI – vorige sessie hervatten\n'
+  fi
+  if [ "$AGY_ENABLED" = true ]; then
+    printf '  \033[1m7\033[0m  Antigravity (Google, met je AI Pro/Ultra-abonnement)\n'
+    printf '  \033[1m8\033[0m  Antigravity – vorige sessie hervatten\n'
   fi
   printf '  \033[1m5\033[0m  Terminal (shell)\n'
   if [ -s "${LOGIN_LINK_CURRENT:-/tmp/ha-agents/login-link.current}" ]; then
@@ -56,6 +61,13 @@ run_choice() {
          if [ -n "${TMUX:-}" ]; then open_window gemini "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     5|s|S) if [ -n "${TMUX:-}" ]; then open_window shell bash --login
            else clear; echo "Typ 'exit' om terug te gaan naar het menu."; bash --login; fi ;;
+    7|8) [ "$AGY_ENABLED" = true ] || return 1
+         if ! command -v agy > /dev/null 2>&1; then
+           printf '\n  Antigravity wordt nog gedownload (eerste start). Probeer het over een minuut opnieuw.\n'
+           sleep 3; return 0
+         fi
+         local -a cmd=(agy); [ "$1" = 8 ] && cmd=(agy --continue)
+         if [ -n "${TMUX:-}" ]; then open_window agy "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     6) if [ -n "${TMUX:-}" ]; then open_window inloggen /usr/local/bin/login-link
        else clear; /usr/local/bin/login-link; fi ;;
     *) return 1 ;;

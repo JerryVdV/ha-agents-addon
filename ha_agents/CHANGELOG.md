@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] - 2026-11-29
+
+### Added
+- **Antigravity CLI (`agy`)**, Google's successor to Gemini CLI. Since June 2026 Gemini
+  CLI no longer serves free, Google AI Pro and AI Ultra accounts ("This client is no longer
+  supported for Gemini Code Assist for individuals"); Antigravity does, so you can sign in
+  with your subscription. Menu options **7** (new) and **8** (resume), tab *Antigravity*,
+  `Alt+4`. Option `antigravity_enabled` (default on).
+- agy is proprietary, so it is **not** shipped in the image: `agy-install` downloads it from
+  Google on first start (manifest for this platform - Alpine/musl, amd64 or arm64 - and a
+  SHA-512 check before unpacking) into `/data/agy`, where it updates itself.
+- Antigravity gets the Home Assistant MCP server (`~/.gemini/config/mcp_config.json`) and
+  asks before running commands or editing files (`toolPermission: request-review`, unless
+  you chose otherwise). It reads the shared `AGENTS.md` house rules.
+- CI job `agy-smoke`: downloads and starts agy in the add-on's Alpine base image on both
+  architectures.
+
 ## [0.7.0] - 2026-11-29
 
 ### Added

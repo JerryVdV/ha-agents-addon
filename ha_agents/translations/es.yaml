@@ -137,6 +137,10 @@ configuration:
     name: "Iniciar Gemini CLI automáticamente"
     description: >-
       Abre Gemini CLI en su propia ventana de tmux (`gemini`) al iniciar el terminal. Cambia de ventana con Ctrl+b n.
+  antigravity_enabled:
+    name: "Activar Antigravity CLI"
+    description: >-
+      Descarga Antigravity CLI de Google (`agy`) en el primer inicio (en /data, con verificación de checksum; se actualiza solo) y lo conecta con Home Assistant. Úsalo para iniciar sesión con una suscripción Google AI Pro/Ultra: Gemini CLI ya no atiende esas cuentas.
   login_link_notify:
     name: "Enlaces de inicio de sesión como notificación"
     description: >-

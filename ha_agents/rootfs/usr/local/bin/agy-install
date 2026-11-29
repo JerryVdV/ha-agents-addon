@@ -1,0 +1,73 @@
+#!/bin/bash
+# agy-install - download Google's Antigravity CLI (`agy`) into the add-on's private data.
+#
+# Why at runtime and not in the image: agy is proprietary (no licence to redistribute), so
+# the add-on fetches it from Google on the owner's own machine, like Google's installer
+# (https://antigravity.google/cli/install.sh) does: the release manifest for this platform
+# names the archive and its SHA-512, which is verified before anything is unpacked.
+# agy updates itself afterwards (it lives in /data, which AppArmor lets it rewrite).
+#
+#   agy-install [--dir DIR] [--force]    install to DIR/bin/agy (default /data/agy)
+#   agy-install --platform               print the platform key (linux_arm64_musl, ...)
+set -euo pipefail
+
+BASE_URL="${AGY_DOWNLOAD_BASE_URL:-https://antigravity-cli-auto-updater-974169037036.us-central1.run.app}"
+DIR="${AGY_DIR:-/data/agy}"
+FORCE=false
+
+platform() {
+  local os arch
+  case "$(uname -s)" in Linux) os=linux ;; *) echo "unsupported OS $(uname -s)" >&2; return 1 ;; esac
+  case "$(uname -m)" in x86_64|amd64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;;
+    *) echo "unsupported architecture $(uname -m)" >&2; return 1 ;; esac
+  # The add-on image is Alpine (musl); glibc builds do not run there.
+  if [ -f /lib/libc.musl-x86_64.so.1 ] || [ -f /lib/libc.musl-aarch64.so.1 ] || ldd /bin/ls 2>&1 | grep -q musl; then
+    echo "${os}_${arch}_musl"
+  else
+    echo "${os}_${arch}"
+  fi
+}
+
+install_agy() {
+  local plat manifest url sha tmp bin="$DIR/bin/agy"
+  if [ -x "$bin" ] && [ "$FORCE" != true ]; then
+    echo "[INFO] agy already installed ($("$bin" --version 2>/dev/null | head -1 || echo '?')); it updates itself"
+    return 0
+  fi
+  plat=$(platform)
+  manifest=$(curl -fsSL -m 30 "$BASE_URL/manifests/$plat.json") || { echo "[WARN] agy: manifest for $plat unreachable" >&2; return 1; }
+  url=$(jq -r '.url // empty' <<< "$manifest"); sha=$(jq -r '.sha512 // empty' <<< "$manifest")
+  [[ "$url" == https://storage.googleapis.com/* ]] || { echo "[WARN] agy: unexpected download URL in manifest" >&2; return 1; }
+  [[ "$sha" =~ ^[0-9a-f]{128}$ ]] || { echo "[WARN] agy: no valid SHA-512 in manifest" >&2; return 1; }
+  mkdir -p "$DIR/bin"
+  tmp=$(mktemp -d "$DIR/.download.XXXXXX")
+  trap 'rm -rf "$tmp"' RETURN
+  echo "[INFO] Downloading Antigravity CLI $(jq -r '.version // "?"' <<< "$manifest") for $plat"
+  curl -fsSL -m 600 "$url" -o "$tmp/payload" || { echo "[WARN] agy: download failed" >&2; return 1; }
+  echo "$sha  $tmp/payload" | sha512sum -c - > /dev/null || { echo "[WARN] agy: checksum mismatch; not installed" >&2; return 1; }
+  case "$url" in
+    *.tar.gz*) tar -xzf "$tmp/payload" -C "$tmp" antigravity && mv "$tmp/antigravity" "$tmp/agy" ;;
+    *) mv "$tmp/payload" "$tmp/agy" ;;
+  esac
+  chmod 755 "$tmp/agy"
+  if ! timeout 30 "$tmp/agy" --version < /dev/null > "$tmp/version" 2>&1; then
+    echo "[WARN] agy does not run on this system:" >&2; head -3 "$tmp/version" >&2; return 1
+  fi
+  mv -f "$tmp/agy" "$bin"
+  echo "[INFO] Antigravity CLI installed: $(head -1 "$tmp/version")"
+}
+
+main() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dir) DIR=$2; shift ;;
+      --force) FORCE=true ;;
+      --platform) platform; return ;;
+      *) echo "usage: agy-install [--dir DIR] [--force] | --platform" >&2; return 2 ;;
+    esac
+    shift
+  done
+  install_agy
+}
+
+[ "${AGY_INSTALL_NO_MAIN:-0}" = 1 ] || main "$@"

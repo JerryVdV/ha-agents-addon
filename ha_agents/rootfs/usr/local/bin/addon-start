@@ -30,6 +30,7 @@ ADDON_AGENTS_MD="${ADDON_AGENTS_MD:-/usr/share/ha-agents/AGENTS.addon.md}"
 
 CLAUDE_DIR="$DATA_DIR/claude"
 GEMINI_DIR="$DATA_DIR/gemini"
+AGY_DIR="$DATA_DIR/agy"          # Antigravity CLI binary (downloaded at runtime, self-updating)
 AGENTS_DIR="$DATA_DIR/agents"
 NPM_CLI="$DATA_DIR/npm-cli"        # runtime updates of the agent CLIs (shadow the baked ones)
 NPM_EXTRA="$DATA_DIR/npm-extra"    # user's extra_npm_packages (end of PATH)
@@ -94,7 +95,7 @@ link() {
 }
 
 setup_persistence() {
-  mkdir -p "$CLAUDE_DIR/config" "$GEMINI_DIR" "$DATA_DIR/gh" "$NPM_CLI" "$NPM_EXTRA" "$RUN_DIR"
+  mkdir -p "$CLAUDE_DIR/config" "$GEMINI_DIR" "$AGY_DIR/bin" "$DATA_DIR/gh" "$NPM_CLI" "$NPM_EXTRA" "$RUN_DIR"
   chmod 700 "$DATA_DIR" "$CLAUDE_DIR" "$GEMINI_DIR" "$DATA_DIR/gh" "$RUN_DIR" 2>/dev/null || true
   [ -e "$CLAUDE_JSON" ] || (umask 077; echo '{}' > "$CLAUDE_JSON")
   link "$CLAUDE_DIR" "$HOME_DIR/.claude"
@@ -220,6 +221,26 @@ gemini_env() {
   fi
 }
 
+# ---------------------------------------------------------------- Antigravity CLI (T24)
+
+# Google's successor to Gemini CLI for Google AI Pro/Ultra (and free) accounts. Its config
+# lives under ~/.gemini (= /data/gemini): settings in antigravity-cli/settings.json, MCP
+# servers in config/mcp_config.json. It reads AGENTS.md like Gemini CLI. hass-mcp gets
+# HA_URL/HA_TOKEN from the environment it inherits; nothing secret is written.
+configure_antigravity() {
+  local mcp settings="$GEMINI_DIR/antigravity-cli/settings.json" servers="$GEMINI_DIR/config/mcp_config.json"
+  mcp=$(opt_bool enable_mcp true)
+  mkdir -p "$(dirname "$settings")" "$(dirname "$servers")"
+  ensure_json_object "$settings"
+  # Ask before running commands or editing files unless the owner chose otherwise in agy.
+  json_edit "$settings" '.toolPermission //= "request-review"' || return 1
+  ensure_json_object "$servers"
+  json_edit "$servers" --argjson mcp "$mcp" '
+    .mcpServers = ((.mcpServers // {})
+      | if $mcp then .homeassistant = {command: "hass-mcp", args: [], env: {}} else del(.homeassistant) end)' || return 1
+  log "Antigravity CLI configured (MCP: $mcp)"
+}
+
 # ---------------------------------------------------------------- CLI versions and updates (S04)
 
 has_avx() {
@@ -300,6 +321,9 @@ install_extra_npm() {
   fi
 }
 
+# First start: download agy from Google (checksum-verified); later it updates itself.
+install_antigravity() { AGY_DIR="$AGY_DIR" /usr/local/bin/agy-install --dir "$AGY_DIR"; }
+
 background_jobs() {
   local claude_ok=$1
   (
@@ -309,6 +333,9 @@ background_jobs() {
     fi
     if [ "$(opt_bool gemini_enabled true)" = true ]; then
       step "gemini update" update_cli @google/gemini-cli gemini auto_update_gemini
+    fi
+    if [ "$(opt_bool antigravity_enabled true)" = true ]; then
+      step "antigravity install" install_antigravity
     fi
     step "extra npm packages" install_extra_npm
   ) &
@@ -402,7 +429,7 @@ main() {
   # Updates are handled here (into /data/npm-cli); Claude's own updater would write to the
   # read-only image.
   export DISABLE_AUTOUPDATER=1
-  export PATH="$NPM_CLI/bin:$PATH:$NPM_EXTRA/bin"
+  export PATH="$NPM_CLI/bin:$AGY_DIR/bin:$PATH:$NPM_EXTRA/bin"
 
   step "persistent storage" migrate_legacy
   step "persistent storage" setup_persistence
@@ -418,6 +445,8 @@ main() {
   step "claude settings" configure_claude_settings
   step "mcp servers" configure_mcp
 
+  export AGY_ENABLED; AGY_ENABLED=$(opt_bool antigravity_enabled true)
+  if [ "$AGY_ENABLED" = true ]; then step "antigravity settings" configure_antigravity; fi
   if [ "$(opt_bool gemini_enabled true)" = true ]; then
     prune_stale_cli @google/gemini-cli gemini
     gemini_env

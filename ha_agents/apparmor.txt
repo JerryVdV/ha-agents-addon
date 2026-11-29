@@ -46,6 +46,9 @@ profile ha_agents flags=(attach_disconnected,mediate_deleted) {
   /data/** rwk,
   /data/npm-cli/** rwixmk,
   /data/npm-extra/** rwixmk,
+  # Antigravity CLI: downloaded at runtime (proprietary, not in the image) and
+  # self-updating, so its directory must be writable and executable.
+  /data/agy/** rwixmk,
 
   # Home Assistant config - main working directory
   /homeassistant/ r,
