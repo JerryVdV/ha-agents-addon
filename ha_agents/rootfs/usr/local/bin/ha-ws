@@ -8,6 +8,8 @@ Usage:
 
 Options:
   --keep-going      run the remaining commands after one fails (default: stop there)
+  --follow          after the commands, keep printing events (one JSON object per line)
+                    until the connection closes - use with subscribe_events
   --timeout SECS    how long to wait for each command's reply (default 300)
 
 Each command is a message object without "id" (ids are assigned in order). Prints one
@@ -156,7 +158,7 @@ def load_commands(arg):
 
 
 def run(argv):
-    keep_going, timeout, args = False, 300.0, []
+    keep_going, follow, timeout, args = False, False, 300.0, []
     it = iter(argv)
     for a in it:
         if a in ("-h", "--help"):
@@ -164,6 +166,8 @@ def run(argv):
             return 0
         if a == "--keep-going":
             keep_going = True
+        elif a == "--follow":
+            follow = True
         elif a == "--timeout":
             try:
                 timeout = float(next(it))
@@ -208,6 +212,15 @@ def run(argv):
                 print(f"ha-ws: command {mid} ({cmd['type']}) failed; the remaining "
                       f"{len(cmds) - mid} were not sent (--keep-going runs them)", file=sys.stderr)
                 break
+    if follow and ok:
+        # After the commands (typically subscribe_events): print every event as one JSON
+        # line ({"event_type": ..., "data": ...}) until the connection ends.
+        c.deadline = None
+        c.s.settimeout(None)
+        while True:
+            resp = c.recv()
+            if resp.get("type") == "event":
+                print(json.dumps(resp.get("event", {})), flush=True)
     c.s.close()
     return 0 if ok else 1
 

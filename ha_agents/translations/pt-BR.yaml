@@ -144,5 +144,9 @@ configuration:
     name: "Enviar links de login para"
     description: >-
       Serviço de notificação opcional que também recebe o link, ex. notify.mobile_app_meu_celular.
+  terminal_input:
+    name: "Entrada de texto pelo Home Assistant"
+    description: >-
+      Digita texto no terminal pelo Home Assistant: o botão "Code invoeren" da notificação push ou o evento ha_agents_type_text (ex. de um campo de texto do painel).
 network:
   7681/tcp: Terminal Web (ttyd)

@@ -251,7 +251,7 @@ class TestAddonStart(unittest.TestCase):
         return self.run_bash(
             "cli_version() { echo \"${CLI_VERSION:-}\"; }; prune_stale_cli() { :; }; "
             "background_jobs() { echo BACKGROUND \"$1\"; }; start_ingress_front() { echo FRONT; }; "
-            "start_stdin_runner() { :; }; start_login_link_watcher() { :; }; start_remote_control_server() { echo RCSERVER; }; "
+            "start_stdin_runner() { :; }; start_login_link_watcher() { :; }; start_terminal_input() { :; }; start_remote_control_server() { echo RCSERVER; }; "
             "start_terminal() { echo \"TERMINAL wd=$1 cmd=$2\"; exit 0; }; "
             f"{extra}\nmain", check=False)
 

@@ -379,6 +379,13 @@ start_login_link_watcher() {
     /usr/local/bin/login-link-watcher &
 }
 
+# Text from HA (push reply "Code invoeren", event ha_agents_type_text) -> typed into the terminal.
+start_terminal_input() {
+  [ "$(opt_bool terminal_input true)" = true ] || return 0
+  [ "$1" = true ] || { warn "terminal_input needs session_persistence (tmux); not started"; return 0; }
+  /usr/local/bin/terminal-input &
+}
+
 # Headless tasks from HA (hassio.addon_stdin) - see stdin-runner.sh.
 start_stdin_runner() { /usr/local/bin/stdin-runner.sh <&0 & }
 
@@ -434,6 +441,7 @@ main() {
 
   step "stdin runner" start_stdin_runner
   step "login link watcher" start_login_link_watcher "$persist"
+  step "terminal input" start_terminal_input "$persist"
   background_jobs "$claude_ok"
   step "ingress front" start_ingress_front
   start_terminal "$wd" "$(shell_command "$persist" "$autolaunch" "$wd" "$gemini_launch")"

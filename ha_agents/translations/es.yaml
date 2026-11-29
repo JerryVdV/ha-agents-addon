@@ -145,5 +145,9 @@ configuration:
     name: "Enviar enlaces de inicio de sesión a"
     description: >-
       Servicio de notificación opcional que también recibe el enlace, p. ej. notify.mobile_app_mi_telefono.
+  terminal_input:
+    name: "Entrada de texto desde Home Assistant"
+    description: >-
+      Escribe texto en el terminal desde Home Assistant: el botón "Code invoeren" de la notificación push o el evento ha_agents_type_text (p. ej. desde un campo de texto del panel).
 network:
   7681/tcp: Terminal Web (ttyd)
