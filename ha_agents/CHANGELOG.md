@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.3.0] - 2026-11-29
 
 ### Added
 - **Gemini CLI** (`gemini`, alias `g`), pinned in the image (0.71.1) and smoke-tested at
