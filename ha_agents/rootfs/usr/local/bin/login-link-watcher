@@ -1,0 +1,105 @@
+#!/bin/bash
+# login-link-watcher - turn sign-in links shown in the terminal into a clickable Home
+# Assistant notification (and optionally a push to a phone).
+#
+# Why: ttyd/xterm.js only detects links within one rendered row and has no OSC 52 copy,
+# so the long OAuth links of `claude` (/login), `gemini` (Login with Google) and `gh auth
+# login` wrap and cannot be clicked or copied reliably. This watcher reads the tmux panes
+# (`capture-pane -J` joins wrapped lines), and for every new sign-in link it creates a
+# persistent notification "Sign-in link" with the link, which you open with one tap. The
+# notification is replaced by the next link and removed after LOGIN_LINK_TTL seconds.
+#
+# Sign-in links are authorization *requests* (no token in them); the code you paste back
+# stays in the terminal. Notifications are visible to every HA admin.
+#
+# Started by addon-start when login_link_notify is on (needs session_persistence: tmux).
+set -u
+
+SUPERVISOR_URL="${LOGIN_LINK_SUPERVISOR_URL:-http://supervisor}"
+STATE="${LOGIN_LINK_STATE:-/tmp/ha-agents/login-links.seen}"
+INTERVAL="${LOGIN_LINK_INTERVAL:-2}"
+TTL="${LOGIN_LINK_TTL:-900}"
+NOTIFY_SERVICE="${LOGIN_LINK_NOTIFY_SERVICE:-}"   # e.g. notify.mobile_app_my_phone
+NOTIFICATION_ID=ha_agents_login_link
+
+# One extended regex per provider: <name>|<regex>
+PATTERNS=(
+  "Claude|https://(claude\.(com|ai)|console\.anthropic\.com|platform\.claude\.com)/[^[:space:]\"'\`)<>]*oauth[^[:space:]\"'\`)<>]*"
+  "Gemini (Google)|https://accounts\.google\.com/o/oauth2/[^[:space:]\"'\`)<>]*"
+  "GitHub|https://github\.com/login/device[^[:space:]\"'\`)<>]*"
+)
+
+# find_links: read terminal text on stdin, print "<provider>\t<url>\t<code>" for each
+# sign-in link. <code> is the one-time code shown next to device-flow links (GitHub), else "".
+find_links() {
+  local text p name re code
+  text=$(cat)
+  for p in "${PATTERNS[@]}"; do
+    name=${p%%|*}; re=${p#*|}; code=""
+    [ "$name" = GitHub ] && code=$(grep -oE 'one-time code: [A-Z0-9]{4}-[A-Z0-9]{4}' <<< "$text" | tail -1 | awk '{print $3}')
+    grep -oE "$re" <<< "$text" | sort -u | while read -r url; do printf '%s\t%s\t%s\n' "$name" "$url" "$code"; done
+  done
+}
+
+capture_panes() {
+  local pane
+  tmux list-panes -a -F '#{pane_id}' 2>/dev/null | while read -r pane; do
+    tmux capture-pane -p -J -t "$pane" -S -300 2>/dev/null
+  done
+}
+
+# call_service <domain> <service> <json>: Supervisor proxy to HA Core; the token goes via stdin.
+call_service() {
+  curl -sf -m 10 -X POST -H @- -H "Content-Type: application/json" \
+    -d "$3" "$SUPERVISOR_URL/core/api/services/$1/$2" > /dev/null \
+    <<< "Authorization: Bearer ${SUPERVISOR_TOKEN:-}"
+}
+
+notify() {
+  local name=$1 url=$2 code=${3:-} msg
+  msg=$(printf 'Open de inloglink voor **%s**:\n\n[%s](%s)\n\n' "$name" "Inloggen bij $name" "$url")
+  if [ -n "$code" ]; then msg+="Vul daar deze code in: **$code**"
+  else msg+="Krijg je daarna een code, plak die dan terug in de terminal."; fi
+  call_service persistent_notification create "$(jq -nc --arg t "Inloglink: $name" --arg m "$msg" \
+    --arg id "$NOTIFICATION_ID" '{title: $t, message: $m, notification_id: $id}')"
+  if [ -n "$NOTIFY_SERVICE" ]; then
+    local domain=${NOTIFY_SERVICE%%.*} service=${NOTIFY_SERVICE#*.}
+    call_service "$domain" "$service" "$(jq -nc --arg n "$name" --arg u "$url" \
+      --arg c "$code" '{title: ("Inloglink: " + $n), message: ("Tik om in te loggen bij \($n)." + (if $c != "" then " Code: \($c)" else "" end)), data: {url: $u, clickAction: $u}}')" \
+      || echo "[WARN] login links: push via $NOTIFY_SERVICE failed" >&2
+  fi
+  echo "[INFO] login links: sign-in link for $name sent to Home Assistant notifications"
+}
+
+dismiss() {
+  call_service persistent_notification dismiss "$(jq -nc --arg id "$NOTIFICATION_ID" '{notification_id: $id}')"
+}
+
+seen() { grep -qxF "$1" "$STATE" 2>/dev/null; }
+
+# check_once: notify about links not seen before (by URL). Returns 0 if something was sent.
+check_once() {
+  local name url code key sent=1
+  while IFS=$'\t' read -r name url code; do
+    [ -n "$url" ] || continue
+    key="$url $code"
+    seen "$key" && continue
+    echo "$key" >> "$STATE"
+    notify "$name" "$url" "$code" && sent=0
+  done < <(capture_panes | find_links)
+  return $sent
+}
+
+main() {
+  mkdir -p "$(dirname "$STATE")"
+  # Links already on screen when the add-on (re)starts are old: remember them silently.
+  capture_panes | find_links | awk -F'\t' '{print $2" "$3}' > "$STATE" 2>/dev/null
+  local last=0
+  while true; do
+    if check_once; then last=$(date +%s); fi
+    if [ "$last" -gt 0 ] && [ $(( $(date +%s) - last )) -ge "$TTL" ]; then dismiss; last=0; fi
+    sleep "$INTERVAL"
+  done
+}
+
+[ "${LOGIN_LINK_NO_MAIN:-0}" = 1 ] || main "$@"

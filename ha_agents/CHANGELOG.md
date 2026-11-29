@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-11-29
+
+### Added
+- **Sign-in links as notifications**: when `claude`, `gemini` or `gh auth login` show a
+  sign-in link in the terminal, the add-on creates a clickable Home Assistant
+  notification (one at a time, removed after 15 minutes); GitHub's one-time code is
+  included. Option `login_notify_service` also pushes it to a phone
+  (`data.url`/`clickAction`, tap to open). Options `login_link_notify` (default on) and
+  `login_notify_service`. Needs `session_persistence` (tmux).
+
 ## [0.3.1] - 2026-11-29
 
 ### Security

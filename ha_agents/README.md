@@ -43,12 +43,18 @@ gemini "Why isn't my motion sensor automation working?"
 
 ### 2. Sign in
 
-- **Claude Code**: type `claude` and follow the prompts. If the link wraps, run
-  `claude-login-url` in a second tmux window to save it to a file.
+- **Claude Code**: type `claude` and follow the prompts.
 - **Gemini CLI**: type `gemini`, choose *Login with Google* and open the printed link, or
   set `gemini_auth: api_key` and `gemini_api_key` in the add-on options.
 
 No keys are needed in the add-on configuration for Claude; credentials stay in `/data`.
+
+**Sign-in links without copying**: long sign-in links wrap in the terminal and are hard
+to click or copy. The add-on spots them (Claude, Gemini/Google, `gh auth login`) and shows
+them as a **Home Assistant notification** with a clickable link (bell icon in the sidebar);
+for GitHub the one-time code is in the notification too. Set `login_notify_service`
+(e.g. `notify.mobile_app_my_phone`) to also get a push you can tap. Codes you have to paste
+back go into the terminal as usual. Turn it off with `login_link_notify: false`.
 
 ### Moving from the Claude Code add-on
 

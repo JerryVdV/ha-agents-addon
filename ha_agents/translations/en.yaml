@@ -132,5 +132,13 @@ configuration:
     name: "Auto-launch Gemini CLI"
     description: >-
       Open Gemini CLI in its own tmux window (`gemini`) when the terminal starts. Switch windows with Ctrl+b n.
+  login_link_notify:
+    name: "Sign-in links as notification"
+    description: >-
+      When `claude`, `gemini` or `gh` shows a sign-in link in the terminal, show it as a clickable Home Assistant notification (needs session persistence).
+  login_notify_service:
+    name: "Push sign-in links to"
+    description: >-
+      Optional notify service that also receives the link, e.g. notify.mobile_app_my_phone. Tap the push to open the sign-in page.
 network:
   7681/tcp: Web Terminal (ttyd)

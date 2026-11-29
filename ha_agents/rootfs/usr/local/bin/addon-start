@@ -371,6 +371,14 @@ start_terminal() { # replaces this process
     -t "theme=$colors" $shellcmd
 }
 
+# Sign-in links in the terminal -> clickable HA notification (and optional push).
+start_login_link_watcher() {
+  [ "$(opt_bool login_link_notify true)" = true ] || return 0
+  [ "$1" = true ] || { warn "login_link_notify needs session_persistence (tmux); not started"; return 0; }
+  LOGIN_LINK_NOTIFY_SERVICE="$(opt '.login_notify_service // ""')" LOGIN_LINK_STATE="$RUN_DIR/login-links.seen" \
+    /usr/local/bin/login-link-watcher &
+}
+
 # Headless tasks from HA (hassio.addon_stdin) - see stdin-runner.sh.
 start_stdin_runner() { /usr/local/bin/stdin-runner.sh <&0 & }
 
@@ -425,6 +433,7 @@ main() {
   fi
 
   step "stdin runner" start_stdin_runner
+  step "login link watcher" start_login_link_watcher "$persist"
   background_jobs "$claude_ok"
   step "ingress front" start_ingress_front
   start_terminal "$wd" "$(shell_command "$persist" "$autolaunch" "$wd" "$gemini_launch")"
