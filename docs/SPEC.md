@@ -22,12 +22,12 @@ kennisbasis. De add-on vervangt `1016f397_claudecode` (robsonfelix) zodra hij be
 1. Gemini CLI (`@google/gemini-cli`, Node ≥ 20) in het image, met optionele auto-update bij start
    (zelfde patroon als Claude: registry-check, update, smoke test, rollback).
 2. Authenticatie voor Gemini: inloggen met Google-account (headless: URL + code) **of** API-key als
-   add-on-optie (`password`-type). Login/instellingen persistent in `/homeassistant/.geminicli`.
+   add-on-optie (`password`-type). Login/instellingen persistent in `/data/gemini`.
 3. Home Assistant MCP voor Gemini: `hass-mcp` in Gemini's `settings.json`, token via omgevingsvariabele
    (`$HA_TOKEN`), **nooit** het token zelf in een bestand.
 4. Gedeelde huisregels: één `AGENTS.md` (add-on-deel, automatisch bijgewerkt) + `AGENTS.user.md`
    (eigen regels). Claude leest ze via `CLAUDE.md` (import), Gemini via `context.fileName`.
-5. Gedeelde kennis: Gemini mag de Claude-geheugenmap lezen (`/homeassistant/.claudecode/projects/*/memory`);
+5. Gedeelde kennis: Gemini mag de Claude-geheugenmap lezen (`/data/claude/projects/*/memory`);
    schrijven blijft per agent gescheiden (geen twee schrijvers op dezelfde bestanden).
 6. Starten: optie `auto_launch` = `off | claude | gemini | beide`; aparte tmux-vensters `claude` en
    `gemini`; korte commando's `claude` en `gemini` werken in elke shell.
@@ -63,12 +63,14 @@ docs/SPEC.md, docs/TICKETS.md
 ### 4.2 Persistente mappen (in `/homeassistant`, dus mee in HA-backups)
 | Map | Inhoud | Opmerking |
 |---|---|---|
-| `/homeassistant/.claudecode` | Claude login, settings, geheugen | ongewijzigd, gedeeld met oude add-on → login en geheugen blijven |
-| `/homeassistant/.geminicli` | Gemini `settings.json`, OAuth-tokens, history | symlink `/root/.gemini` |
-| `/homeassistant/.agents` | `AGENTS.md` (add-on), `AGENTS.user.md` (eigen) | bron van huisregels voor beide |
+| `/data/claude` | Claude login, settings, geheugen, transcripts | symlinks `/root/.claude`, `/root/.claude.json`; eenmalige migratie uit `/homeassistant/.claudecode` |
+| `/data/gemini` | Gemini `settings.json`, OAuth-tokens, history | symlink `/root/.gemini` |
+| `/data/agents` | `AGENTS.md` (add-on), `AGENTS.user.md` (eigen) | bron van huisregels voor beide |
+| `/data/npm-global` | runtime-updates van de CLI's en `extra_npm_packages` | blijft bewaard tussen herstarts (geen 240 MB download per start) |
 
-Let op: OAuth-tokens en (bij API-key) add-on-opties komen in HA-backups. Dat is nu bij Claude ook zo;
-documenteren, niet oplossen.
+`/data` is privé voor deze add-on (niet zichtbaar via Samba/File Editor, niet schrijfbaar voor andere
+add-ons of HA Core) en zit alleen in de back-up van de add-on zelf, niet in die van `/homeassistant`.
+Reden: hardening na review (2026-11-29): agent-instellingen en logins horen niet in de gedeelde configmap.
 
 ### 4.3 Nieuwe add-on-opties
 ```yaml
@@ -83,7 +85,7 @@ auto_launch: off | claude | gemini | beide # vervangt auto_launch_claude (oude w
 
 ### 4.4 Gemini-configuratie (bij elke start opnieuw gezet, eigen wijzigingen blijven)
 - `mcpServers.homeassistant = {command: "hass-mcp", env: {HA_URL: "$HA_URL", HA_TOKEN: "$HA_TOKEN"}}`
-- `context.fileName = ["AGENTS.md", "GEMINI.md"]`, `/homeassistant/.agents` als include-map
+- `context.fileName = ["AGENTS.md", "GEMINI.md"]`, `/data/agents` als include-map
 - vertrouwde map: `/homeassistant`
 - uitvoeren via `jq`-merge, zodat eigen instellingen niet overschreven worden.
 
@@ -97,14 +99,23 @@ auto_launch: off | claude | gemini | beide # vervangt auto_launch_claude (oude w
 - Upstream bijhouden: maandelijks `git fetch upstream`, rebase onze commits, nieuwe versie taggen.
 
 ### 4.6 Veiligheid
-- Zelfde rechten als nu (`full_access`, `docker_api`, `hassio_role: manager`). Gemini krijgt dus
-  dezelfde macht als Claude: daarom standaard approval mode *default* (vragen), niet yolo.
+- Rechten ingeperkt t.o.v. upstream: geen `docker_api`, `full_access`, `auth_api` (ongebruikt);
+  `hassio_role: manager` blijft (add-on-beheer via `ha`). AppArmor zonder `net_admin`/`dac_*`,
+  `/usr/local` alleen-lezen, exec alleen uit image-paden en `/data/npm-global`.
+- Webterminal (ttyd) alleen bereikbaar via HA-ingress (unix-socket + allow-list voor de ingress-proxy).
+- Opstartscript in een eigen bestand met per stap foutafhandeling: één mislukte stap mag de
+  terminal nooit tegenhouden. Updates draaien na het starten van de terminal.
+- Supervisor-token nooit op een opdrachtregel (niet zichtbaar in `ps`).
+- CI: actions vastgepind op SHA, minimale `permissions`, versiecheck tag ↔ config.yaml, tests
+  en lint vóór publiceren, native ARM-runners.
+- Gemini krijgt dezelfde (ingeperkte) macht als Claude: standaard approval mode *default* (vragen).
 - Geen secrets in repo, `settings.json` of logs; API-key alleen als add-on-optie (gemaskeerd).
 - Persoonsgegevens (e-mail, namen) niet in de repo — `AGENTS.addon.md` blijft generiek;
   persoonlijke regels in `AGENTS.user.md` (staat niet in de repo).
 
 ## 5. Migratie
-1. Nieuwe add-on installeren naast de oude; Claude-login en geheugen worden gedeeld via `.claudecode`.
+1. Nieuwe add-on installeren naast de oude; bij de eerste start kopieert hij login, instellingen en
+   geheugen eenmalig uit `/homeassistant/.claudecode` naar `/data/claude`.
 2. Beide testen (zie 6). Oude add-on stoppen, autostart uit.
 3. Na een week zonder problemen: oude add-on verwijderen. Terugweg: oude weer starten.
 
@@ -117,6 +128,8 @@ auto_launch: off | claude | gemini | beide # vervangt auto_launch_claude (oude w
       geen `.storage` met de hand).
 - [ ] `ha core check` en `ha-ws` werken vanuit beide agents.
 - [ ] Geen token of key in een bestand onder `/homeassistant` (grep-check in smoke test).
+- [ ] Poort 7681 niet bereikbaar vanuit een andere container; ingress werkt.
+- [ ] Kapotte `settings.json` → add-on start toch, met waarschuwing.
 - [ ] Auto-update Gemini: kapotte versie → rollback naar vorige.
 - [ ] README beschrijft installatie, login en opties.
 
