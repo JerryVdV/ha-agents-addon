@@ -14,20 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Lint claudecode
+      - name: Lint ha_agents
         uses: frenck/action-addon-linter@v2
         with:
-          path: ./claudecode
+          path: ./ha_agents
 
-      - name: Lint playwright-browser
-        uses: frenck/action-addon-linter@v2
-        with:
-          path: ./playwright-browser
-
-      - name: Lint auto-monocle
-        uses: frenck/action-addon-linter@v2
-        with:
-          path: ./auto-monocle
 
       - name: Install PyYAML
         run: pip install --quiet pyyaml
@@ -36,7 +27,7 @@ jobs:
       # shipped three options translated for English only, and fr.yaml had been
       # missing four keys for months - the options rendered unnamed in the UI.
       - name: Check options, schema and translations
-        run: python3 .github/scripts/check-addon-options.py claudecode playwright-browser auto-monocle
+        run: python3 .github/scripts/check-addon-options.py ha_agents
 
   dockerfile:
     name: Dockerfile (${{ matrix.addon }})
@@ -44,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        addon: [claudecode, playwright-browser, auto-monocle]
+        addon: [ha_agents]
     steps:
       - uses: actions/checkout@v7
       - uses: hadolint/hadolint-action@v3.5.0

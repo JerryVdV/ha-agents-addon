@@ -5,7 +5,7 @@ Import this first in every test module:
     from testlib import ADDON, BIN_DIR, run_cli, wait_for
 
 Importing it puts the tests dir on sys.path, so sibling helpers import under
-`python3 -m unittest discover -s tests` (run from `claudecode/`, as `make test` does).
+`python3 -m unittest discover -s tests` (run from `ha_agents/`, as `make test` does).
 Nothing here touches the network, Home Assistant or real tokens: a test that needs a
 server starts one on 127.0.0.1 itself.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 
 # ---- source-tree constants ----------------------------------------------------------------
 REPO = Path(__file__).resolve().parents[2]
-ADDON = REPO / "claudecode"
+ADDON = REPO / "ha_agents"
 BIN_DIR = ADDON / "rootfs/usr/local/bin"
 TESTS_DIR = Path(__file__).resolve().parent
 

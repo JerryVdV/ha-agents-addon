@@ -4,7 +4,7 @@ This file contains instructions for Claude Code when working on this repository.
 
 ## Before Every Commit
 
-**IMPORTANT:** Update `claudecode/CHANGELOG.md` with the changes being committed before making any commit. Follow the existing format:
+**IMPORTANT:** Update `ha_agents/CHANGELOG.md` with the changes being committed before making any commit. Follow the existing format:
 
 ```markdown
 ## [VERSION] - YYYY-MM-DD
@@ -16,7 +16,7 @@ This file contains instructions for Claude Code when working on this repository.
 ## Running Tests
 
 Run `make test` from the repo root: it installs the test dependencies
-(`claudecode/tests/requirements.txt`) and runs unittest discovery from the right
+(`ha_agents/tests/requirements.txt`) and runs unittest discovery from the right
 directory. A single module: `make test P=test_login_url.py`. Dotted module names
 (`python3 -m unittest tests.test_login_url`) do not work.
 
@@ -24,7 +24,7 @@ directory. A single module: `make test P=test_login_url.py`. Dotted module names
 
 - `Makefile` - `make test` / `make deps` for the test-suite
 - `repository.yaml` - Add-on repository metadata
-- `claudecode/` - Claude Code add-on
+- `ha_agents/` - Claude Code add-on
   - `config.yaml` - Add-on configuration (bump version here)
   - `Dockerfile` - Container build instructions
   - `build.yaml` - Multi-architecture build settings

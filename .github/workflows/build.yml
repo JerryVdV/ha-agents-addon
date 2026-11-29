@@ -11,16 +11,13 @@ on:
   pull_request:
   push:
     branches: [main]
-    # Monorepo: the tag says WHICH add-on to release. 'claudecode/v1.2.76',
-    # 'playwright-browser/v0.1.13'. The older 'v1.2.x' form meant claudecode by
-    # implicit convention and is still accepted.
+    # The tag says WHICH add-on to release ('ha_agents/v0.1.0'); a plain 'v0.1.0'
+    # means ha_agents, the only add-on in this repository.
     tags: ['*/v*', 'v*']
 
 jobs:
   # Works out which add-on to build. On a tag it comes from the tag name;
-  # otherwise only claudecode is built, because it is the one that changes and
-  # because playwright-browser's base image is ~2GB, not worth pulling on
-  # every PR.
+  # otherwise ha_agents is built (the only add-on in this repository).
   target:
     runs-on: ubuntu-latest
     outputs:
@@ -31,7 +28,7 @@ jobs:
           REF='${{ github.ref_name }}'
           case "$REF" in
             */v*) ADDON="${REF%%/v*}" ;;
-            *)    ADDON=claudecode ;;
+            *)    ADDON=ha_agents ;;
           esac
           echo "addon=$ADDON" >> "$GITHUB_OUTPUT"
           echo "Building: $ADDON"

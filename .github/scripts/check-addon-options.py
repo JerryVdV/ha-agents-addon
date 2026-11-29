@@ -6,7 +6,7 @@ English only, and fr.yaml had been missing four remote-control keys since
 1.2.65. Nothing in the repository caught it -- the option simply rendered
 without a name in the Home Assistant UI, in the user's language.
 
-    python3 .github/scripts/check-addon-options.py claudecode
+    python3 .github/scripts/check-addon-options.py ha_agents
 """
 import sys
 from pathlib import Path
