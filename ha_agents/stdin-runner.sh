@@ -35,6 +35,17 @@ MAX_MINUTES=$(jq -r '.task_max_runtime_minutes // 30' "$OPTS")
 LOG_DIR=${STDIN_RUNNER_LOG_DIR:-/config/task-logs}
 mkdir -p "$LOG_DIR" 2>/dev/null || LOG_DIR=/data/claude/task-logs
 mkdir -p "$LOG_DIR"
+chmod 700 "$LOG_DIR" 2>/dev/null || true
+# Transcripts can contain anything the agent printed: keep them private and bounded.
+umask 077
+LOG_KEEP_DAYS=${STDIN_RUNNER_LOG_KEEP_DAYS:-30}
+LOG_KEEP_COUNT=${STDIN_RUNNER_LOG_KEEP_COUNT:-200}
+prune_logs() {
+    find "$LOG_DIR" -maxdepth 1 -name '*.log' -type f -mtime +"$LOG_KEEP_DAYS" -delete 2>/dev/null
+    # shellcheck disable=SC2012  # names are sanitized ([A-Za-z0-9._-])
+    ls -1t "$LOG_DIR"/*.log 2>/dev/null | tail -n +"$((LOG_KEEP_COUNT + 1))" | while read -r f; do rm -f -- "$f"; done
+}
+prune_logs
 
 RUN_DIR=${STDIN_RUNNER_RUN_DIR:-/tmp/claudecode-task}
 mkdir -p "$RUN_DIR"
@@ -153,6 +164,7 @@ while IFS= read -r line; do
         continue
     fi
 
+    prune_logs
     TS=$(date +%Y%m%d-%H%M%S)
     LOG_FILE="${LOG_DIR}/${RUN_ID}-${TS}.log"
     rm -f "$RUN_DIR/aborted" "$RUN_DIR/pgid"

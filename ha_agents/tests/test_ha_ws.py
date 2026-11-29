@@ -90,10 +90,18 @@ class TestHaWs(unittest.TestCase):
                 c.sendall(frame({"id": m["id"], "type": "result", "success": m["type"] != "bad"}))
 
     def run_ws(self, *args, token=SUPERVISOR_TOKEN):
-        env = dict(os.environ, SUPERVISOR_TOKEN=token, HA_WS_HOST="127.0.0.1",
+        env = dict(os.environ, SUPERVISOR_TOKEN=token, HA_WS_TEST="1", HA_WS_HOST="127.0.0.1",
                    HA_WS_PORT=str(self.srv.getsockname()[1]))
         rc, out, err = run_cli([sys.executable, HA_WS, *args], env, timeout=60)
         return subprocess.CompletedProcess([str(HA_WS), *args], rc, out, err)
+
+    def test_target_override_ignored_outside_tests(self):
+        # Without HA_WS_TEST=1 the host/port variables must not redirect the token.
+        env = dict(os.environ, SUPERVISOR_TOKEN=SUPERVISOR_TOKEN, HA_WS_HOST="127.0.0.1",
+                   HA_WS_PORT=str(self.srv.getsockname()[1]))
+        env.pop("HA_WS_TEST", None)
+        rc, out, err = run_cli([sys.executable, HA_WS, '{"type": "get_config"}'], env, timeout=60)
+        self.assertNotEqual(rc, 0, "ha-ws used the overridden host without HA_WS_TEST")
 
     def test_greeting_coalesced_with_handshake(self):
         r = self.run_ws('{"type": "get_config"}')
