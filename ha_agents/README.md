@@ -59,6 +59,13 @@ return to the menu when it exits.)
 
 ### 2. Sign in
 
+**On a phone**: sign-in links are long and the terminal cannot paste. Use:
+- **🔑 Inloggen** (yellow, right in the tab bar) or menu option **6**: the link as one
+  tappable line, then a field for the code that goes to the right agent.
+- **⌨ Invoeren** (top right): a normal text field where long-press → *Paste* works; the
+  text is typed into the active tab.
+- The **Home Assistant notification** (bell) with the link stays until you are signed in.
+
 - **Claude Code**: type `claude` and follow the prompts.
 - **Gemini CLI**: type `gemini`, choose *Login with Google* and open the printed link, or
   set `gemini_auth: api_key` and `gemini_api_key` in the add-on options.

@@ -89,6 +89,15 @@ RUN case "${BUILD_ARCH}" in \
     echo "${TTYD_SHA}  /usr/bin/ttyd" | sha256sum -c - && \
     chmod +x /usr/bin/ttyd
 COPY --from=ttyd-client /ttyd/html/dist/inline.html /usr/share/ttyd/index.html
+# "⌨ Invoeren": a text field above the terminal for pasting on phones (the browser
+# terminal has no paste menu there). Inserted just before </body>; the build fails if the
+# marker is missing, so a changed ttyd client cannot silently drop it.
+COPY rootfs/usr/share/ttyd/input-bar.html /usr/share/ttyd/input-bar.html
+RUN python3 -c "import pathlib; p=pathlib.Path('/usr/share/ttyd/index.html'); s=p.read_text(); \
+    bar=pathlib.Path('/usr/share/ttyd/input-bar.html').read_text(); \
+    assert s.count('</body>')==1, 'no </body> in ttyd index.html'; \
+    p.write_text(s.replace('</body>', bar+'</body>'))" \
+    && grep -q 'hag-btn' /usr/share/ttyd/index.html
 
 # Install hass-mcp for Home Assistant integration and pymodbus for Modbus operations
 # Pinned; bump deliberately (hass-mcp is what the agents talk to HA through).
@@ -236,8 +245,8 @@ WORKDIR /homeassistant
 
 # Startup script (persistence in /data, Claude settings and MCP, background updates,
 # terminal via ingress only). See rootfs/usr/local/bin/addon-start.
-COPY rootfs/usr/local/bin/addon-start rootfs/usr/local/bin/agents-sync-rules rootfs/usr/local/bin/login-link-watcher rootfs/usr/local/bin/terminal-input /usr/local/bin/
-RUN chmod +x /usr/local/bin/addon-start /usr/local/bin/agents-sync-rules /usr/local/bin/login-link-watcher /usr/local/bin/terminal-input
+COPY rootfs/usr/local/bin/addon-start rootfs/usr/local/bin/agents-sync-rules rootfs/usr/local/bin/login-link-watcher rootfs/usr/local/bin/login-link rootfs/usr/local/bin/terminal-input /usr/local/bin/
+RUN chmod +x /usr/local/bin/addon-start /usr/local/bin/agents-sync-rules /usr/local/bin/login-link-watcher /usr/local/bin/login-link /usr/local/bin/terminal-input
 
 # Health check. The terminal listens on a unix socket (only the ingress proxy reaches it
 # over TCP), so probe the socket. Updates no longer run before the terminal starts, so

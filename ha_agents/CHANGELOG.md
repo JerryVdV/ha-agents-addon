@@ -12,6 +12,16 @@ All notable changes to this project will be documented in this file.
 - Window names stay fixed (`allow-rename off`), so agents setting the terminal title no
   longer rename the tab.
 
+- **Signing in without copying long links** (Claude, Gemini/Google, `gh auth login`):
+  when an agent waits for a sign-in, a yellow **🔑 Inloggen** appears in the tab bar (and
+  menu option **6**). It opens a sign-in tab with the link as one tappable line (OSC 8
+  hyperlink) and a field for the code, which is typed into the agent's own tab.
+- **⌨ Invoeren** button in the web terminal: a normal text field where a phone can paste
+  (the browser terminal has no paste menu); the text goes to the active tab.
+- The sign-in notification in Home Assistant now stays until the link is gone from the
+  agent's screen (signed in or tab closed) instead of 15 minutes, so a push that arrives
+  at a bad moment can be ignored. Note: Google sign-in codes for Gemini expire after 5 min.
+
 ### Fixed
 - **"Code invoeren" on the sign-in push now types into the agent that asked for it** (the
   tab where the link appeared), not into whichever tab happens to be active. Before,

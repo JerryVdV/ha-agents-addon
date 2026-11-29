@@ -7,7 +7,9 @@
 # login` wrap and cannot be clicked or copied reliably. This watcher reads the tmux panes
 # (`capture-pane -J` joins wrapped lines), and for every new sign-in link it creates a
 # persistent notification "Sign-in link" with the link, which you open with one tap. The
-# notification is replaced by the next link and removed after LOGIN_LINK_TTL seconds.
+# notification stays until the link disappears from the agent's screen (signed in, or tab
+# closed) - so a push that arrives at a bad moment can be ignored: the bell in the HA
+# sidebar, Menu -> 6 and the key in the tab bar still have the link. Max LOGIN_LINK_TTL.
 #
 # Sign-in links are authorization *requests* (no token in them); the code you paste back
 # stays in the terminal. Notifications are visible to every HA admin.
@@ -18,7 +20,10 @@ set -u
 SUPERVISOR_URL="${LOGIN_LINK_SUPERVISOR_URL:-http://supervisor}"
 STATE="${LOGIN_LINK_STATE:-/tmp/ha-agents/login-links.seen}"
 INTERVAL="${LOGIN_LINK_INTERVAL:-2}"
-TTL="${LOGIN_LINK_TTL:-900}"
+TTL="${LOGIN_LINK_TTL:-3600}"   # safety net; normally removed as soon as the link is gone
+# The link an agent is waiting on right now: "<provider>\t<url>\t<pane>\t<code>". Read by
+# login-link (Menu -> 6, the tab bar's key icon) to show it as one tappable line.
+CURRENT="${LOGIN_LINK_CURRENT:-/tmp/ha-agents/login-link.current}"
 NOTIFY_SERVICE="${LOGIN_LINK_NOTIFY_SERVICE:-}"   # e.g. notify.mobile_app_my_phone
 NOTIFICATION_ID=ha_agents_login_link
 
@@ -65,7 +70,8 @@ notify() {
   [[ "$pane" =~ ^%([0-9]+)$ ]] && action="HA_AGENTS_CODE_${BASH_REMATCH[1]}"
   msg=$(printf 'Open de inloglink voor **%s**:\n\n[%s](%s)\n\n' "$name" "Inloggen bij $name" "$url")
   if [ -n "$code" ]; then msg+="Vul daar deze code in: **$code**"
-  else msg+="Krijg je daarna een code, gebruik dan **Code invoeren** in de push of plak hem in het tabblad van $name."; fi
+  else msg+="Krijg je daarna een code: tik in HA Agents op **🔑** in de tabbalk (of Menu → 6) en plak hem daar, of gebruik **Code invoeren** in de push."; fi
+  msg+=$'\n\nDeze melding blijft staan tot je bent ingelogd.'
   call_service persistent_notification create "$(jq -nc --arg t "Inloglink: $name" --arg m "$msg" \
     --arg id "$NOTIFICATION_ID" '{title: $t, message: $m, notification_id: $id}')"
   if [ -n "$NOTIFY_SERVICE" ]; then
@@ -76,7 +82,24 @@ notify() {
                           textInputButtonTitle: "Naar terminal", textInputPlaceholder: "Plak de code"}]}}')" \
       || echo "[WARN] login links: push via $NOTIFY_SERVICE failed" >&2
   fi
+  (umask 077; printf '%s\t%s\t%s\t%s\n' "$name" "$url" "${pane:--}" "$code" > "$CURRENT")
   echo "[INFO] login links: sign-in link for $name sent to Home Assistant notifications"
+}
+
+# still_waiting: is the current link still on the visible screen of its pane? Agents
+# clear the screen once you are signed in (or the tab is closed): then the link is done.
+still_waiting() {
+  local url pane
+  [ -s "$CURRENT" ] || return 1
+  IFS=$'\t' read -r _ url pane _ < "$CURRENT"
+  [[ "$pane" =~ ^%[0-9]+$ ]] || return 0
+  tmux capture-pane -p -J -t "$pane" 2>/dev/null | grep -qF -- "$url"
+}
+
+# finish_link: the sign-in is done (or abandoned): remove the notification and the link.
+finish_link() {
+  dismiss; rm -f "$CURRENT"
+  echo "[INFO] login links: sign-in link no longer shown; notification removed"
 }
 
 dismiss() {
@@ -102,10 +125,13 @@ main() {
   mkdir -p "$(dirname "$STATE")"
   # Links already on screen when the add-on (re)starts are old: remember them silently.
   links_in_panes | awk -F'\t' '{print $2" "$4}' > "$STATE" 2>/dev/null
+  rm -f "$CURRENT"
   local last=0
   while true; do
     if check_once; then last=$(date +%s); fi
-    if [ "$last" -gt 0 ] && [ $(( $(date +%s) - last )) -ge "$TTL" ]; then dismiss; last=0; fi
+    if [ "$last" -gt 0 ] && { ! still_waiting || [ $(( $(date +%s) - last )) -ge "$TTL" ]; }; then
+      finish_link; last=0
+    fi
     sleep "$INTERVAL"
   done
 }
