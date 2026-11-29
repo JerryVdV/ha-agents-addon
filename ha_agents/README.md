@@ -59,6 +59,12 @@ return to the menu when it exits.)
 
 ### 2. Sign in
 
+> **Google AI Pro/Ultra or a free Google account? Use Antigravity (menu 7), not Gemini CLI.**
+> Since June 2026 Google only serves those accounts through Antigravity CLI (`agy`); Gemini
+> CLI then fails after sign-in with *"This client is no longer supported for Gemini Code
+> Assist for individuals"*. Gemini CLI still works with an API key (`gemini_auth: api_key`).
+> Antigravity is downloaded from Google on first start (a minute, ~90 MB).
+
 **On a phone**: sign-in links are long and the terminal cannot paste. Use:
 - **🔑 Inloggen** (yellow, right in the tab bar) or menu option **6**: the link as one
   tappable line, then a field for the code that goes to the right agent.
