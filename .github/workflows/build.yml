@@ -9,13 +9,47 @@ name: Build
 # than amd64 was testable by whoever reviewed.
 on:
   pull_request:
+    # Docs-only changes (docs/**, Markdown outside ha_agents/) do not build an
+    # image; Lint and tests still run on them via their own workflows. Later
+    # patterns win, so 'ha_agents/**' puts the add-on's own Markdown back in.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**.md'
+      - 'ha_agents/**'
   push:
     branches: [main]
     # The tag says WHICH add-on to release ('ha_agents/v0.1.0'); a plain 'v0.1.0'
     # means ha_agents, the only add-on in this repository.
     tags: ['*/v*', 'v*']
+    # No paths filter on push: GitHub does not evaluate path filters for tag
+    # pushes, and main should always prove it still builds.
+
+# Least privilege: read-only by default. Only the build job gets
+# packages: write, and only a tag run actually logs in and pushes.
+permissions:
+  contents: read
+
+# A new push to a PR cancels that PR's previous build. Pushes to main and tags
+# get a unique group (run_id) and are never cancelled: a half-published release
+# is worse than a slow one.
+concurrency:
+  group: build-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Tests and lint gate publishing. On PRs and main they already run through
+  # their own workflows (tests.yml, lint.yml), so here they are only called on a
+  # tag -- the one event those workflows do not trigger on -- and the build job
+  # below refuses to push unless both passed.
+  lint:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/lint.yml
+
+  tests:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/tests.yml
+
   # Works out which add-on to build. On a tag it comes from the tag name;
   # otherwise ha_agents is built (the only add-on in this repository).
   target:
@@ -25,15 +59,41 @@ jobs:
       registry: ${{ steps.pick.outputs.registry }}
       image: ${{ steps.pick.outputs.image }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - id: pick
+        env:
+          # Via env, never ${{ }} inside the script: a ref name is
+          # attacker-influenced text and would otherwise be spliced into bash.
+          REF: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
         run: |
-          REF='${{ github.ref_name }}'
           case "$REF" in
             */v*) ADDON="${REF%%/v*}" ;;
             *)    ADDON=ha_agents ;;
           esac
+          case "$ADDON" in
+            *[!A-Za-z0-9_-]*|'') echo "::error::invalid add-on name in ref: $REF"; exit 1 ;;
+          esac
+          [ -f "$ADDON/config.yaml" ] || { echo "::error::no $ADDON/config.yaml"; exit 1; }
           echo "addon=$ADDON" >> "$GITHUB_OUTPUT"
+
+          # On a tag, the tag must announce exactly the version in config.yaml:
+          # publishing 'ha_agents/v0.2.0' from a commit that still says 0.1.0
+          # would push an image under a version nobody can install.
+          if [ "$REF_TYPE" = tag ]; then
+            case "$REF" in
+              */v*) TAG_VERSION="${REF##*/v}" ;;
+              *)    TAG_VERSION="${REF#v}" ;;
+            esac
+            CFG_VERSION=$(sed -n 's/^version:[[:space:]]*//p' "$ADDON/config.yaml" | tr -d "\"' ")
+            if [ "$TAG_VERSION" != "$CFG_VERSION" ]; then
+              echo "::error file=$ADDON/config.yaml::tag $REF is version '$TAG_VERSION' but $ADDON/config.yaml says '$CFG_VERSION'"
+              exit 1
+            fi
+            echo "Version check OK: $TAG_VERSION"
+          fi
           # The image name comes from the add-on's config.yaml (single source of
           # truth): 'ghcr.io/jerryvdv/ha-agents-{arch}' -> registry + image.
           # ghcr only accepts lowercase, and github.repository_owner is 'JerryVdV'.
@@ -44,9 +104,18 @@ jobs:
           echo "Building: $ADDON -> $IMG"
 
   build:
-    needs: target
+    needs: [target, lint, tests]
+    # lint and tests are skipped outside tags (see above); a skipped
+    # dependency would otherwise skip this job too. On a tag they must succeed.
+    if: >-
+      !cancelled()
+      && needs.target.result == 'success'
+      && (needs.lint.result == 'success' || (github.ref_type != 'tag' && needs.lint.result == 'skipped'))
+      && (needs.tests.result == 'success' || (github.ref_type != 'tag' && needs.tests.result == 'skipped'))
     name: ${{ needs.target.outputs.addon }} (${{ matrix.arch }})
-    runs-on: ubuntu-latest
+    # Each architecture builds natively on its own runner: no QEMU. Under QEMU
+    # the aarch64 leg died randomly with "Illegal instruction".
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
@@ -55,13 +124,19 @@ jobs:
       matrix:
         # armv7, armhf and i386 were dropped in 1.2.76: unsupported by Home
         # Assistant since 2025.12. These two are what is left.
-        arch: [amd64, aarch64]
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm  # free for public repositories
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Log in to ghcr.io
         if: github.ref_type == 'tag'
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -85,6 +160,10 @@ jobs:
       - name: Build add-on
         uses: home-assistant/builder@62a1597b84b3461abad9816d9cd92862a2b542c3  # 2026.03.2
         with:
+          # The builder image's own architecture (default amd64). Must match
+          # the runner, so the aarch64 leg runs aarch64-builder natively; the
+          # builder only sets up QEMU when the host is x86_64.
+          image: ${{ matrix.arch }}
           args: |
             ${{ github.ref_type == 'tag' && ' ' || '--test' }} \
             --${{ matrix.arch }} \
