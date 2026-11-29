@@ -108,5 +108,29 @@ configuration:
   task_max_runtime_minutes:
     name: Tempo maximo de execucao (minutos)
     description: Execucoes headless sao encerradas apos esse numero de minutos.
+  gemini_enabled:
+    name: "Ativar Gemini CLI"
+    description: >-
+      Configura o Gemini CLI (ajustes, MCP do Home Assistant, atualizações) na inicialização. O comando `gemini` está sempre instalado; isto controla apenas a configuração.
+  gemini_auth:
+    name: "Método de login do Gemini"
+    description: >-
+      `google`: entre com sua conta Google (execute `gemini` e siga o link). `api_key`: usa a chave de API do Gemini abaixo.
+  gemini_api_key:
+    name: "Chave de API do Gemini"
+    description: >-
+      Chave de API do Google AI Studio, usada quando o método é `api_key`. Fica apenas nas opções do add-on, nunca em um arquivo.
+  gemini_model:
+    name: "Modelo do Gemini"
+    description: >-
+      Modelo para o Gemini CLI, ex. gemini-2.5-pro. Deixe vazio para o padrão.
+  gemini_approval_mode:
+    name: "Modo de aprovação do Gemini"
+    description: >-
+      `default` pergunta antes de cada edição ou comando, `auto_edit` aprova edições de arquivos automaticamente, `plan` é somente leitura.
+  auto_update_gemini:
+    name: "Atualização automática do Gemini CLI"
+    description: >-
+      Procura atualizações do Gemini CLI após a inicialização e as instala em segundo plano.
 network:
   7681/tcp: Terminal Web (ttyd)

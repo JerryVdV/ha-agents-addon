@@ -236,6 +236,21 @@ The MCP registration itself is persistent (stored in `~/.claude/settings.json`, 
 | `/ssl` | SSL certificates | read-only |
 | `/backup` | Backups | read-only |
 
+## Gemini CLI
+
+Gemini CLI is installed next to Claude Code. Type `gemini` (or `g`) in the terminal.
+
+- **Sign in with Google** (`gemini_auth: google`, default): run `gemini`, choose
+  *Login with Google*, open the printed link in your browser and paste the code back.
+  The sign-in is stored in `/data/gemini` and survives restarts and updates.
+- **API key** (`gemini_auth: api_key`): create a key in Google AI Studio and put it in
+  the `gemini_api_key` option. It is only kept in the add-on options and exported as
+  `GEMINI_API_KEY` to the terminal (so the agents in the terminal can read it).
+- Gemini uses the same Home Assistant MCP server as Claude (`/mcp` in Gemini lists it).
+- `gemini_approval_mode`: `default` asks before each edit or command, `auto_edit`
+  approves file edits, `plan` is read-only. YOLO mode is only available as a
+  command-line flag, on purpose.
+
 ## Customizing Claude's Instructions
 
 The add-on regenerates `~/.claude/CLAUDE.md` (Claude Code's persistent instructions file) on every start, so don't edit it directly. Put your own instructions in `/data/claude/CLAUDE.user.md` instead: the add-on creates it empty, never modifies it, and `CLAUDE.md` imports it — so anything you write there loads into every Claude Code session and survives restarts and add-on updates.

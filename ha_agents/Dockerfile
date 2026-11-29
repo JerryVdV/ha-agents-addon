@@ -140,6 +140,16 @@ RUN case "${BUILD_ARCH}" in \
     echo "${HA_SHA}  /usr/local/bin/ha" | sha256sum -c - && \
     chmod +x /usr/local/bin/ha
 
+# Install Gemini CLI. Pinned (bump GEMINI_CLI_VERSION deliberately); runtime updates
+# go to /data/npm-cli (addon-start), like Claude Code's. Smoke-tested here so a broken
+# release fails the build instead of shipping.
+ARG GEMINI_CLI_VERSION=0.71.1
+RUN npm install -g --no-fund --no-audit "@google/gemini-cli@${GEMINI_CLI_VERSION}" \
+    && timeout 60 gemini --version < /dev/null \
+    && echo "${GEMINI_CLI_VERSION}" > /etc/gemini-code-version \
+    && npm cache clean --force \
+    && rm -rf /root/.npm /tmp/*
+
 # Install Claude Code. Deliberately the LAST install layer: it changes on every
 # release (BUILD_VERSION is in its cache key), so everything before it stays cached
 # and users only re-download this layer and the small COPY layers after it.

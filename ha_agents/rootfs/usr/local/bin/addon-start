@@ -28,6 +28,7 @@ INGRESS_PORT="${INGRESS_PORT:-7681}"
 ADDON_CLAUDE_MD="${ADDON_CLAUDE_MD:-/usr/share/claudecode/CLAUDE.addon.md}"
 
 CLAUDE_DIR="$DATA_DIR/claude"
+GEMINI_DIR="$DATA_DIR/gemini"
 NPM_CLI="$DATA_DIR/npm-cli"        # runtime updates of the agent CLIs (shadow the baked ones)
 NPM_EXTRA="$DATA_DIR/npm-extra"    # user's extra_npm_packages (end of PATH)
 SETTINGS_FILE="$CLAUDE_DIR/settings.json"
@@ -91,13 +92,14 @@ link() {
 }
 
 setup_persistence() {
-  mkdir -p "$CLAUDE_DIR/config" "$DATA_DIR/gh" "$NPM_CLI" "$NPM_EXTRA" "$RUN_DIR"
-  chmod 700 "$DATA_DIR" "$CLAUDE_DIR" "$DATA_DIR/gh" "$RUN_DIR" 2>/dev/null || true
+  mkdir -p "$CLAUDE_DIR/config" "$GEMINI_DIR" "$DATA_DIR/gh" "$NPM_CLI" "$NPM_EXTRA" "$RUN_DIR"
+  chmod 700 "$DATA_DIR" "$CLAUDE_DIR" "$GEMINI_DIR" "$DATA_DIR/gh" "$RUN_DIR" 2>/dev/null || true
   [ -e "$CLAUDE_JSON" ] || (umask 077; echo '{}' > "$CLAUDE_JSON")
   link "$CLAUDE_DIR" "$HOME_DIR/.claude"
   link "$CLAUDE_DIR/config" "$HOME_DIR/.config/claude-code"
   link "$CLAUDE_JSON" "$HOME_DIR/.claude.json"
   link "$DATA_DIR/gh" "$HOME_DIR/.config/gh"
+  link "$GEMINI_DIR" "$HOME_DIR/.gemini"
   [ -f "$ADDON_CLAUDE_MD" ] && cp -f "$ADDON_CLAUDE_MD" "$CLAUDE_DIR/CLAUDE.md"
   touch "$CLAUDE_DIR/CLAUDE.user.md"
   chmod 600 "$CLAUDE_JSON" 2>/dev/null || true
@@ -136,6 +138,42 @@ configure_mcp() {
       | if $pw then .playwright = $pwjson else del(.playwright) end)' || return 1
   [ "$mcp" = true ] && log "MCP: Home Assistant (hass-mcp) configured" || log "MCP: Home Assistant disabled"
   [ "$pw" = true ] && log "MCP: Playwright configured" || true
+}
+
+# ---------------------------------------------------------------- Gemini CLI configuration (T05-T09)
+
+# Settings are merged into ~/.gemini/settings.json (= /data/gemini) on every start; keys the
+# add-on does not manage are left alone. The token is referenced as "$HA_TOKEN", which Gemini
+# CLI resolves from the environment when it starts the MCP server - it is never written out.
+configure_gemini() {
+  local f="$GEMINI_DIR/settings.json" auth mode model mcp
+  ensure_json_object "$f"
+  auth=$(opt '.gemini_auth // "google"'); mode=$(opt '.gemini_approval_mode // "default"')
+  model=$(opt '.gemini_model // ""'); mcp=$(opt_bool enable_mcp true)
+  json_edit "$f" --arg auth "$auth" --arg mode "$mode" --arg model "$model" --argjson mcp "$mcp" '
+    .general.enableAutoUpdate = false
+    | .general.enableAutoUpdateNotification = false
+    | .general.defaultApprovalMode = $mode
+    | .security.auth.selectedType = (if $auth == "api_key" then "gemini-api-key" else "oauth-personal" end)
+    | (if $model != "" then .model.name = $model else . end)
+    | .context.fileName = (((.context.fileName // []) | if type == "string" then [.] else . end) + ["AGENTS.md", "GEMINI.md"] | unique)
+    | .mcpServers = ((.mcpServers // {})
+        | if $mcp then .homeassistant = {command: "hass-mcp", args: [], env: {HA_URL: "$HA_URL", HA_TOKEN: "$HA_TOKEN"}}
+          else del(.homeassistant) end)' || return 1
+  # Trust the HA config and /share, so Gemini loads its settings, MCP servers and context there.
+  local t="$GEMINI_DIR/trustedFolders.json"
+  ensure_json_object "$t"
+  json_edit "$t" '. + {"/homeassistant": "TRUST_FOLDER", "/share": "TRUST_FOLDER"}' || return 1
+  log "Gemini CLI configured (sign-in: $auth, approval: $mode${model:+, model: $model})"
+}
+
+gemini_env() {
+  export NO_BROWSER=true   # headless: print the sign-in URL instead of opening a browser
+  if [ "$(opt '.gemini_auth // "google"')" = api_key ]; then
+    local key; key=$(opt '.gemini_api_key // ""')
+    if [ -n "$key" ]; then export GEMINI_API_KEY="$key"
+    else warn "gemini_auth is api_key but gemini_api_key is empty; set it in the add-on options"; fi
+  fi
 }
 
 # ---------------------------------------------------------------- CLI versions and updates (S04)
@@ -225,6 +263,9 @@ background_jobs() {
     elif has_avx; then step "claude update" update_cli @anthropic-ai/claude-code claude auto_update_claude
     else warn "auto_update_claude skipped: this CPU lacks AVX"
     fi
+    if [ "$(opt_bool gemini_enabled true)" = true ]; then
+      step "gemini update" update_cli @google/gemini-cli gemini auto_update_gemini
+    fi
     step "extra npm packages" install_extra_npm
   ) &
 }
@@ -308,6 +349,14 @@ main() {
 
   step "claude settings" configure_claude_settings
   step "mcp servers" configure_mcp
+
+  if [ "$(opt_bool gemini_enabled true)" = true ]; then
+    prune_stale_cli @google/gemini-cli gemini
+    gemini_env
+    step "gemini settings" configure_gemini
+  else
+    log "Gemini CLI configuration disabled (gemini_enabled: false)"
+  fi
 
   local wd persist autolaunch remote rcserver flags=""
   wd=$(working_dir)

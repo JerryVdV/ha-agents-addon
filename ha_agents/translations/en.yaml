@@ -104,5 +104,29 @@ configuration:
       plans; "dontAsk" denies anything not pre-approved. Only applies when Remote
       Control Server is on.
 
+  gemini_enabled:
+    name: "Enable Gemini CLI"
+    description: >-
+      Set up Gemini CLI (settings, Home Assistant MCP, updates) at startup. The `gemini` command is always installed; this only controls its configuration.
+  gemini_auth:
+    name: "Gemini sign-in method"
+    description: >-
+      `google`: sign in with your Google account (run `gemini` and follow the link). `api_key`: use the Gemini API key below.
+  gemini_api_key:
+    name: "Gemini API key"
+    description: >-
+      API key from Google AI Studio, used when the sign-in method is `api_key`. Kept in the add-on options only, never written to a file.
+  gemini_model:
+    name: "Gemini model"
+    description: >-
+      Model for Gemini CLI, e.g. gemini-2.5-pro. Leave empty for the CLI default.
+  gemini_approval_mode:
+    name: "Gemini approval mode"
+    description: >-
+      `default` asks before every edit or command, `auto_edit` approves file edits automatically, `plan` is read-only.
+  auto_update_gemini:
+    name: "Auto-update Gemini CLI"
+    description: >-
+      Check for Gemini CLI updates after startup and install them in the background.
 network:
   7681/tcp: Web Terminal (ttyd)

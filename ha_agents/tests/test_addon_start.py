@@ -98,7 +98,8 @@ class TestAddonStart(unittest.TestCase):
     def test_home_paths_are_symlinked_into_data(self):
         self.run_bash("setup_persistence")
         for path, target in [(".claude", "claude"), (".claude.json", "claude/.claude.json"),
-                             (".config/claude-code", "claude/config"), (".config/gh", "gh")]:
+                             (".config/claude-code", "claude/config"), (".config/gh", "gh"),
+                             (".gemini", "gemini")]:
             p = self.home / path
             self.assertTrue(p.is_symlink(), path)
             self.assertEqual(Path(os.readlink(p)), self.data / target)
@@ -140,6 +141,63 @@ class TestAddonStart(unittest.TestCase):
         self.assertEqual(j["mcpServers"]["homeassistant"]["command"], "hass-mcp")
         self.assertNotIn("playwright", j["mcpServers"])
         self.assertIn("projects", j)
+
+    # ------------------------------------------------------------------ Gemini CLI
+
+    def test_gemini_settings_merged_without_token(self):
+        g = self.data / "gemini"
+        g.mkdir()
+        (g / "settings.json").write_text(json.dumps({
+            "ui": {"theme": "Dracula"},
+            "context": {"fileName": "MY.md"},
+            "mcpServers": {"mine": {"command": "x"}},
+        }))
+        self.options({"gemini_auth": "api_key", "gemini_approval_mode": "auto_edit", "gemini_model": "gemini-2.5-pro"})
+        self.run_bash("export SUPERVISOR_TOKEN=tok-secret HA_TOKEN=tok-secret; configure_gemini")
+        st = self.read_json(g / "settings.json")
+        self.assertEqual(st["ui"]["theme"], "Dracula")
+        self.assertEqual(st["mcpServers"]["mine"], {"command": "x"})
+        self.assertEqual(st["mcpServers"]["homeassistant"]["env"]["HA_TOKEN"], "$HA_TOKEN")
+        self.assertNotIn("tok-secret", json.dumps(st))
+        self.assertEqual(st["security"]["auth"]["selectedType"], "gemini-api-key")
+        self.assertEqual(st["general"]["defaultApprovalMode"], "auto_edit")
+        self.assertFalse(st["general"]["enableAutoUpdate"])
+        self.assertEqual(st["model"]["name"], "gemini-2.5-pro")
+        self.assertEqual(sorted(st["context"]["fileName"]), ["AGENTS.md", "GEMINI.md", "MY.md"])
+        trust = self.read_json(g / "trustedFolders.json")
+        self.assertEqual(trust["/homeassistant"], "TRUST_FOLDER")
+
+    def test_gemini_google_auth_is_default_and_model_kept(self):
+        g = self.data / "gemini"
+        g.mkdir()
+        (g / "settings.json").write_text(json.dumps({"model": {"name": "user-choice"}}))
+        self.run_bash("configure_gemini")
+        st = self.read_json(g / "settings.json")
+        self.assertEqual(st["security"]["auth"]["selectedType"], "oauth-personal")
+        self.assertEqual(st["model"]["name"], "user-choice")
+
+    def test_gemini_api_key_only_in_environment(self):
+        self.options({"gemini_auth": "api_key", "gemini_api_key": "AIza-test-key"})
+        r = self.run_bash('gemini_env; echo "KEY=$GEMINI_API_KEY NB=$NO_BROWSER"')
+        self.assertIn("KEY=AIza-test-key NB=true", r.stdout)
+        self.options({"gemini_auth": "api_key"})
+        r = self.run_bash('gemini_env; echo "KEY=${GEMINI_API_KEY:-none}"')
+        self.assertIn("KEY=none", r.stdout)
+        self.assertIn("gemini_api_key is empty", r.stderr)
+
+    def test_gemini_disabled_skips_configuration(self):
+        self.options({"gemini_enabled": False})
+        r = self.stubbed_main("export CLI_VERSION=2.5.0")
+        self.assertIn("TERMINAL", r.stdout)
+        self.assertFalse((self.data / "gemini" / "settings.json").exists())
+
+    def test_api_key_never_written_to_disk(self):
+        self.options({"gemini_auth": "api_key", "gemini_api_key": "AIza-secret-key"})
+        r = self.stubbed_main("export CLI_VERSION=2.5.0")
+        self.assertIn("TERMINAL", r.stdout)
+        for p in self.data.rglob("*"):
+            if p.is_file() and p.name != "options.json":
+                self.assertNotIn("AIza-secret-key", p.read_text(errors="ignore"), str(p))
 
     # ------------------------------------------------------------------ npm extras
 

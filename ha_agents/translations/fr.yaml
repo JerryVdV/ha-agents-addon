@@ -109,5 +109,29 @@ configuration:
       approuve les modifications de fichiers ; "auto" laisse Claude decider des
       actions sures ; "plan" se limite a planifier ; "dontAsk" refuse tout ce
       qui n'est pas pre-approuve. Ne s'applique que si le serveur est actif.
+  gemini_enabled:
+    name: "Activer Gemini CLI"
+    description: >-
+      Configure Gemini CLI (paramètres, MCP Home Assistant, mises à jour) au démarrage. La commande `gemini` est toujours installée ; ceci ne contrôle que sa configuration.
+  gemini_auth:
+    name: "Méthode de connexion Gemini"
+    description: >-
+      `google` : connexion avec votre compte Google (lancez `gemini` et suivez le lien). `api_key` : utilise la clé API Gemini ci-dessous.
+  gemini_api_key:
+    name: "Clé API Gemini"
+    description: >-
+      Clé API de Google AI Studio, utilisée avec la méthode `api_key`. Conservée uniquement dans les options de l'add-on, jamais dans un fichier.
+  gemini_model:
+    name: "Modèle Gemini"
+    description: >-
+      Modèle pour Gemini CLI, p. ex. gemini-2.5-pro. Laissez vide pour la valeur par défaut.
+  gemini_approval_mode:
+    name: "Mode d'approbation Gemini"
+    description: >-
+      `default` demande avant chaque modification ou commande, `auto_edit` approuve automatiquement les modifications de fichiers, `plan` est en lecture seule.
+  auto_update_gemini:
+    name: "Mise à jour automatique de Gemini CLI"
+    description: >-
+      Recherche les mises à jour de Gemini CLI après le démarrage et les installe en arrière-plan.
 network:
   7681/tcp: Terminal Web (ttyd)
