@@ -14,6 +14,9 @@ set -eu
 
 SMOKE_TIMEOUT="${SMOKE_TIMEOUT:-30}"
 VERSIONS=/tmp/claude-versions
+# Build time: /etc (baked version). Runtime fallback (addon-start): a file in /data, because
+# /etc is read-only under the AppArmor profile.
+VERSION_FILE="${CLAUDE_VERSION_FILE:-/etc/claude-code-version}"
 
 smoke() { timeout "$SMOKE_TIMEOUT" claude --version < /dev/null > /dev/null 2>&1; }
 try() { npm i -g --no-fund --no-audit "@anthropic-ai/claude-code@$1" > /dev/null 2>&1 && smoke; }
@@ -30,7 +33,7 @@ hi=$(wc -l < "$VERSIONS")
 # Fast path: if the newest release works, take it and skip the search.
 newest=$(at "$hi")
 if try "$newest"; then
-  echo "$newest" > /etc/claude-code-version
+  echo "$newest" > "$VERSION_FILE"
   echo "[install] claude-code $newest (latest, verified)"
   exit 0
 fi
@@ -53,5 +56,5 @@ done
 
 npm i -g --no-fund --no-audit "@anthropic-ai/claude-code@$best" > /dev/null 2>&1
 smoke || { echo "[install] $best passed during search but fails now"; exit 1; }
-echo "$best" > /etc/claude-code-version
+echo "$best" > "$VERSION_FILE"
 echo "[install] claude-code $best (newest working; $newest is broken upstream)"

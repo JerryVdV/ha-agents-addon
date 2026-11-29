@@ -44,8 +44,11 @@ profile ha_agents flags=(attach_disconnected,mediate_deleted) {
   /usr/local/lib/node_modules/** rwixk,
   /usr/libexec/** ixr,
 
-  # Add-on data
+  # Add-on data (private to this add-on): agent state, runtime CLI updates and
+  # extra_npm_packages. Only the two npm prefixes may be executed from.
   /data/** rwk,
+  /data/npm-cli/** rwixmk,
+  /data/npm-extra/** rwixmk,
 
   # Home Assistant config - main working directory
   /homeassistant/ r,

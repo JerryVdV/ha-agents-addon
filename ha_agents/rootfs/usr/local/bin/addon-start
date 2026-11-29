@@ -1,0 +1,334 @@
+#!/bin/bash
+# addon-start - startup of the HA Agents add-on (replaces the old inline CMD string).
+#
+# Design rules (see docs/SPEC.md, tickets S01-S04):
+#   * Nothing before the terminal may stop the terminal from starting. Every step runs
+#     through `step`, which logs a warning on failure and carries on. The only way to the
+#     end of this script is `start_terminal`, which execs ttyd.
+#   * Agent state lives in /data (private to this add-on), never in /homeassistant.
+#     /homeassistant/.claudecode from older versions is copied once, then left alone.
+#   * Slow work (CLI updates, extra npm packages, the AVX fallback search) runs in the
+#     background after the terminal is up, and installs into /data/npm-cli, so an update
+#     survives a restart instead of being downloaded again on every boot.
+#   * The web terminal listens on a unix socket; a TCP front only accepts the Supervisor's
+#     ingress proxy.
+#
+# Everything is a function so tests can source this file (ADDON_START_NO_MAIN=1), override
+# commands with shell functions and point the paths below at a temp dir.
+set -u
+
+OPTIONS_FILE="${OPTIONS_FILE:-/data/options.json}"
+DATA_DIR="${DATA_DIR:-/data}"
+LEGACY_DIR="${LEGACY_DIR:-/homeassistant/.claudecode}"
+HOME_DIR="${HOME_DIR:-/root}"
+RUN_DIR="${RUN_DIR:-/tmp/ha-agents}"
+TTYD_SOCKET="${TTYD_SOCKET:-$RUN_DIR/ttyd.sock}"
+INGRESS_IP="${INGRESS_IP:-172.30.32.2}"
+INGRESS_PORT="${INGRESS_PORT:-7681}"
+ADDON_CLAUDE_MD="${ADDON_CLAUDE_MD:-/usr/share/claudecode/CLAUDE.addon.md}"
+
+CLAUDE_DIR="$DATA_DIR/claude"
+NPM_CLI="$DATA_DIR/npm-cli"        # runtime updates of the agent CLIs (shadow the baked ones)
+NPM_EXTRA="$DATA_DIR/npm-extra"    # user's extra_npm_packages (end of PATH)
+SETTINGS_FILE="$CLAUDE_DIR/settings.json"
+CLAUDE_JSON="$CLAUDE_DIR/.claude.json"
+
+log()  { echo "[INFO] $*"; }
+warn() { echo "[WARN] $*" >&2; }
+step() { local name=$1; shift; "$@" || warn "step '$name' failed; continuing"; return 0; }
+
+# opt <jq expression with default>, e.g. opt '.terminal_font_size // 14'
+opt() { jq -r "$1" "$OPTIONS_FILE" 2>/dev/null || echo ""; }
+opt_bool() { # opt_bool <key> <default true|false>
+  local v; v=$(jq -r --arg k "$1" 'if has($k) and .[$k] != null then .[$k] else "unset" end' "$OPTIONS_FILE" 2>/dev/null)
+  case "$v" in true|false) echo "$v" ;; *) echo "$2" ;; esac
+}
+
+# json_edit <file> <jq args...>: atomic in-place edit (temp file in the same directory,
+# rename on success). On failure the file is left untouched.
+json_edit() {
+  local file=$1 tmp; shift
+  tmp=$(mktemp "$file.XXXXXX") || return 1
+  if jq "$@" "$file" > "$tmp" && [ -s "$tmp" ]; then
+    chmod --reference="$file" "$tmp" 2>/dev/null || true
+    mv -f "$tmp" "$file"
+  else
+    rm -f "$tmp"; return 1
+  fi
+}
+
+# ensure_json_object <file>: missing, empty or invalid -> back up and start from {}.
+ensure_json_object() {
+  local file=$1
+  if [ -s "$file" ] && jq -e 'type == "object"' "$file" > /dev/null 2>&1; then return 0; fi
+  if [ -e "$file" ]; then
+    local bad; bad="$file.invalid.$(date +%Y%m%d%H%M%S)"
+    mv -f "$file" "$bad" && warn "$(basename "$file") was not valid JSON; moved to $bad and starting from {}"
+  fi
+  echo '{}' > "$file"
+}
+
+# ---------------------------------------------------------------- persistence (S03)
+
+migrate_legacy() {
+  [ -e "$CLAUDE_DIR/.migrated" ] && return 0
+  mkdir -p "$CLAUDE_DIR"
+  if [ -d "$LEGACY_DIR" ] && [ -n "$(ls -A "$LEGACY_DIR" 2>/dev/null)" ]; then
+    log "Copying Claude state once from $LEGACY_DIR to $CLAUDE_DIR (the original stays; remove it after switching over)"
+    # npm-global holds binaries for the old prefix and task-logs belong to the old add-on.
+    tar -C "$LEGACY_DIR" --exclude=npm-global --exclude=task-logs -cf - . | tar -C "$CLAUDE_DIR" -xf - || return 1
+  fi
+  touch "$CLAUDE_DIR/.migrated"
+}
+
+# link <target> <path>: make <path> a symlink to <target>, keeping existing real content once.
+link() {
+  local target=$1 path=$2
+  [ -L "$path" ] && [ "$(readlink "$path")" = "$target" ] && return 0
+  mkdir -p "$(dirname "$path")"
+  rm -rf "$path"
+  ln -s "$target" "$path"
+}
+
+setup_persistence() {
+  mkdir -p "$CLAUDE_DIR/config" "$DATA_DIR/gh" "$NPM_CLI" "$NPM_EXTRA" "$RUN_DIR"
+  chmod 700 "$DATA_DIR" "$CLAUDE_DIR" "$DATA_DIR/gh" "$RUN_DIR" 2>/dev/null || true
+  [ -e "$CLAUDE_JSON" ] || (umask 077; echo '{}' > "$CLAUDE_JSON")
+  link "$CLAUDE_DIR" "$HOME_DIR/.claude"
+  link "$CLAUDE_DIR/config" "$HOME_DIR/.config/claude-code"
+  link "$CLAUDE_JSON" "$HOME_DIR/.claude.json"
+  link "$DATA_DIR/gh" "$HOME_DIR/.config/gh"
+  [ -f "$ADDON_CLAUDE_MD" ] && cp -f "$ADDON_CLAUDE_MD" "$CLAUDE_DIR/CLAUDE.md"
+  touch "$CLAUDE_DIR/CLAUDE.user.md"
+  chmod 600 "$CLAUDE_JSON" 2>/dev/null || true
+}
+
+# ---------------------------------------------------------------- Claude configuration
+
+ALLOWED_TOOLS='["mcp__homeassistant__get_version","mcp__homeassistant__get_entity","mcp__homeassistant__list_entities","mcp__homeassistant__search_entities_tool","mcp__homeassistant__domain_summary_tool","mcp__homeassistant__list_automations","mcp__homeassistant__get_history","mcp__homeassistant__get_error_log","Read(/homeassistant/**)","Read(/share/**)","Read(/media/**)"]'
+# Rules older versions added: Glob/Grep rules are no longer matched by Claude Code (it warns
+# on every start), and /config is this add-on's own folder, not the HA config.
+STALE_TOOLS='["Glob(/homeassistant/**)","Glob(/config/**)","Grep(/homeassistant/**)","Grep(/config/**)","Read(/config/**)"]'
+
+configure_claude_settings() {
+  ensure_json_object "$SETTINGS_FILE"
+  local rc remote; remote=$(opt_bool enable_remote_control false)
+  [ "$remote" = true ] && rc='.remoteControlAtStartup = true' || rc='del(.remoteControlAtStartup)'
+  json_edit "$SETTINGS_FILE" --argjson tools "$ALLOWED_TOOLS" --argjson stale "$STALE_TOOLS" \
+    --argjson mcp "$(opt_bool enable_mcp true)" "
+      del(.mcpServers.homeassistant.env.HASS_TOKEN)
+      | if (.mcpServers? // {}) == {} then del(.mcpServers) else . end
+      | .permissions.allow = (((.permissions.allow // []) - \$stale) + (if \$mcp then \$tools else [] end) | unique)
+      | $rc"
+}
+
+# MCP servers are written straight into ~/.claude.json (user scope) instead of running
+# `claude mcp remove/add`, which cold-starts the 240 MB CLI four times per boot.
+configure_mcp() {
+  ensure_json_object "$CLAUDE_JSON"
+  local mcp pw host pwjson
+  mcp=$(opt_bool enable_mcp true); pw=$(opt_bool enable_playwright_mcp false)
+  host=$(opt '.playwright_cdp_host // ""')
+  pwjson=$(jq -nc --arg host "$host" '{type:"stdio", command:"/usr/local/bin/playwright-mcp-launch", args:[], env:{PLAYWRIGHT_CDP_HOST:$host}}')
+  json_edit "$CLAUDE_JSON" --argjson mcp "$mcp" --argjson pw "$pw" --argjson pwjson "$pwjson" '
+    .mcpServers = ((.mcpServers // {})
+      | if $mcp then .homeassistant = {type:"stdio", command:"hass-mcp", args:[], env:{}} else del(.homeassistant) end
+      | if $pw then .playwright = $pwjson else del(.playwright) end)' || return 1
+  [ "$mcp" = true ] && log "MCP: Home Assistant (hass-mcp) configured" || log "MCP: Home Assistant disabled"
+  [ "$pw" = true ] && log "MCP: Playwright configured" || true
+}
+
+# ---------------------------------------------------------------- CLI versions and updates (S04)
+
+has_avx() {
+  case "$(uname -m)" in
+    x86_64|amd64|i?86) grep -qw avx /proc/cpuinfo 2>/dev/null ;;
+    *) return 0 ;;
+  esac
+}
+
+cli_version() { timeout 30 "$1" --version < /dev/null 2>/dev/null | awk 'NR==1{print $1}'; }
+
+# run_npm <prefix> <npm args...>: npm with a time limit into the given prefix (a function so
+# tests can replace it; `timeout` would bypass a shell function).
+run_npm() { local prefix=$1; shift; NPM_CONFIG_PREFIX="$prefix" timeout 600 npm "$@"; }
+
+# version_ge a b: a >= b (dotted numeric)
+version_ge() { [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$1" ]; }
+
+# A runtime update in /data/npm-cli shadows the baked CLI. After an add-on update the baked
+# one can be newer: then drop the stale runtime copy.
+prune_stale_cli() {
+  local pkg=$1 bin=$2 baked runtime
+  [ -x "$NPM_CLI/bin/$bin" ] || return 0
+  baked=$(cat "/etc/$bin-code-version" 2>/dev/null || true)
+  runtime=$(jq -r .version "$NPM_CLI/lib/node_modules/$pkg/package.json" 2>/dev/null || true)
+  if [ -n "$baked" ] && [ -n "$runtime" ] && version_ge "$baked" "$runtime"; then
+    log "Removing runtime $bin $runtime (image ships $baked)"
+    run_npm "$NPM_CLI" uninstall -g "$pkg" > /dev/null 2>&1 || rm -rf "$NPM_CLI/lib/node_modules/$pkg" "$NPM_CLI/bin/$bin"
+  fi
+}
+
+# update_cli <npm package> <binary> <option key>: background, never blocks the terminal.
+update_cli() {
+  local pkg=$1 bin=$2 key=$3 current latest
+  [ "$(opt_bool "$key" true)" = true ] || { log "$bin auto-update off"; return 0; }
+  current=$(cli_version "$bin")
+  latest=$(run_npm "$NPM_CLI" view "$pkg" version 2>/dev/null || true)
+  [ -n "$latest" ] || { warn "$bin: npm registry unreachable; keeping ${current:-the installed version}"; return 0; }
+  [ "$latest" = "$current" ] && { log "$bin $current is current"; return 0; }
+  log "Updating $bin ${current:-?} -> $latest in the background (new sessions use it)"
+  if run_npm "$NPM_CLI" install -g --no-fund --no-audit "$pkg@$latest" > /dev/null 2>&1 \
+     && [ "$(cli_version "$NPM_CLI/bin/$bin")" = "$latest" ]; then
+    log "$bin $latest installed"
+  else
+    warn "$bin $latest failed to install or does not run here; keeping ${current:-the previous version}"
+    run_npm "$NPM_CLI" uninstall -g "$pkg" > /dev/null 2>&1 || true
+  fi
+}
+
+# AVX-less x86 hosts cannot run Claude Code >= 2.1.113. Search once for a version that runs,
+# install it into /data/npm-cli and remember it, instead of searching on every boot.
+claude_fallback() {
+  local remembered="$DATA_DIR/claude-fallback-version"
+  if [ -s "$remembered" ] && run_npm "$NPM_CLI" install -g --no-fund --no-audit \
+       "@anthropic-ai/claude-code@$(cat "$remembered")" > /dev/null 2>&1 && [ -n "$(cli_version claude)" ]; then
+    log "Claude Code $(cat "$remembered") (remembered fallback for this CPU)"; return 0
+  fi
+  warn "The Claude Code in this image does not run on this CPU; searching for a release that does (once)"
+  NPM_CONFIG_PREFIX="$NPM_CLI" CLAUDE_VERSION_FILE="$remembered" /usr/local/bin/install-claude.sh \
+    || warn "No working Claude Code release found for this CPU"
+}
+
+# extra_npm_packages: installed into /data/npm-extra only when the list changes.
+install_extra_npm() {
+  local -a pkgs=() bad=()
+  mapfile -t pkgs < <(jq -r '.extra_npm_packages // [] | .[] | select(. != null and . != "")' "$OPTIONS_FILE" 2>/dev/null)
+  local stamp="$NPM_EXTRA/.installed" want p
+  [ ${#pkgs[@]} -gt 0 ] || { rm -f "$stamp"; return 0; }
+  for p in "${pkgs[@]}"; do case "$p" in -*|*[[:space:]]*) bad+=("$p") ;; esac; done
+  [ ${#bad[@]} -eq 0 ] || { warn "extra_npm_packages: ignoring invalid entries: ${bad[*]}"; return 1; }
+  want=$(printf '%s\n' "${pkgs[@]}" | sort | sha256sum | cut -d' ' -f1)
+  [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$want" ] && { log "extra_npm_packages up to date"; return 0; }
+  log "Installing extra_npm_packages: ${pkgs[*]}"
+  if run_npm "$NPM_EXTRA" install -g --no-fund --no-audit -- "${pkgs[@]}" > "$RUN_DIR/extra-npm.log" 2>&1; then
+    echo "$want" > "$stamp"; log "extra_npm_packages installed"
+  else
+    warn "extra_npm_packages failed (see $RUN_DIR/extra-npm.log):"; tail -5 "$RUN_DIR/extra-npm.log" >&2; return 1
+  fi
+}
+
+background_jobs() {
+  local claude_ok=$1
+  (
+    if [ "$claude_ok" != true ] && ! has_avx; then step "claude fallback" claude_fallback
+    elif has_avx; then step "claude update" update_cli @anthropic-ai/claude-code claude auto_update_claude
+    else warn "auto_update_claude skipped: this CPU lacks AVX"
+    fi
+    step "extra npm packages" install_extra_npm
+  ) &
+}
+
+# ---------------------------------------------------------------- terminal (S02)
+
+terminal_colors() {
+  if [ "$(opt '.terminal_theme // "dark"')" = light ]; then
+    echo '{"background":"#eff1f5","foreground":"#4c4f69","cursor":"#dc8a78"}'
+  else
+    echo '{"background":"#1e1e2e","foreground":"#cdd6f4","cursor":"#f5e0dc"}'
+  fi
+}
+
+working_dir() {
+  local wd; wd=$(opt '.working_directory // "/homeassistant"')
+  [ -d "$wd" ] && echo "$wd" || { warn "working_directory '$wd' does not exist; using /homeassistant"; echo /homeassistant; }
+}
+
+shell_command() {
+  local persist=$1 autolaunch=$2 wd=$3
+  if [ "$persist" = true ]; then
+    [ "$autolaunch" != off ] && echo "tmux new-session -A -s claude -c $wd /usr/local/bin/claude-auto-launch" \
+                             || echo "tmux new-session -A -s claude -c $wd"
+  else
+    [ "$autolaunch" != off ] && echo "/usr/local/bin/claude-auto-launch" || echo "bash --login"
+  fi
+}
+
+start_remote_control_server() {
+  local mode wd=$1; mode=$(opt '.remote_control_permission_mode // "default"')
+  tmux new-session -d -s rc -c "$wd" \
+    "delay=30; while true; do start=\$(date +%s); claude remote-control --permission-mode $mode; \
+     [ \$(( \$(date +%s) - start )) -gt 600 ] && delay=30 || delay=\$(( delay < 900 ? delay * 2 : 900 )); \
+     echo \"[rc] claude remote-control exited, restarting in \${delay}s\"; sleep \$delay; done" \
+    && log "Remote Control server started (permission mode: $mode) - view it with: tmux attach -t rc"
+}
+
+# Only the Supervisor's ingress proxy may reach the terminal; everything else on the
+# internal network is refused (the shell has root and a manager token).
+start_ingress_front() {
+  rm -f "$TTYD_SOCKET"
+  ( while true; do
+      socat "TCP-LISTEN:$INGRESS_PORT,fork,reuseaddr,range=$INGRESS_IP/32" "UNIX-CONNECT:$TTYD_SOCKET"
+      warn "ingress front exited; restarting"; sleep 2
+    done ) &
+}
+
+start_terminal() { # replaces this process
+  local font colors shell wd=$1 shellcmd=$2
+  font=$(opt '.terminal_font_size // 14'); colors=$(terminal_colors)
+  cd "$wd" || cd /homeassistant
+  # shellcheck disable=SC2086  # shellcmd is a command line by design
+  exec ttyd --interface "$TTYD_SOCKET" --writable --ping-interval 30 --max-clients 5 \
+    --index /usr/share/ttyd/index.html \
+    -t "fontSize=$font" -t fontFamily=Monaco,Consolas,monospace -t scrollback=20000 \
+    -t "theme=$colors" $shellcmd
+}
+
+# Headless tasks from HA (hassio.addon_stdin) - see stdin-runner.sh.
+start_stdin_runner() { /usr/local/bin/stdin-runner.sh <&0 & }
+
+# ---------------------------------------------------------------- main
+
+main() {
+  export HA_TOKEN="${SUPERVISOR_TOKEN:-}" HA_URL="http://supervisor/core"
+  # Updates are handled here (into /data/npm-cli); Claude's own updater would write to the
+  # read-only image.
+  export DISABLE_AUTOUPDATER=1
+  export PATH="$NPM_CLI/bin:$PATH:$NPM_EXTRA/bin"
+
+  step "persistent storage" migrate_legacy
+  step "persistent storage" setup_persistence
+
+  prune_stale_cli @anthropic-ai/claude-code claude
+  local claude_version claude_ok=false
+  claude_version=$(cli_version claude)
+  if [ -n "$claude_version" ]; then claude_ok=true; log "Claude Code $claude_version"
+  else warn "claude did not respond within 30s; MCP setup and auto-launch are skipped (the terminal still starts)"; fi
+  has_avx || warn "This CPU does not expose AVX; Claude Code 2.1.113+ needs it (Proxmox: CPU type 'host')"
+
+  step "claude settings" configure_claude_settings
+  step "mcp servers" configure_mcp
+
+  local wd persist autolaunch remote rcserver flags=""
+  wd=$(working_dir)
+  persist=$(opt_bool session_persistence true)
+  autolaunch=$(opt '.auto_launch_claude // "off"'); [ "$claude_ok" = true ] || autolaunch=off
+  remote=$(opt_bool enable_remote_control false); rcserver=$(opt_bool remote_control_server false)
+  [ "$remote" = true ] && flags="--remote-control"
+  case "$autolaunch" in continue) AUTO_LAUNCH_ARGS="--continue $flags" ;; new) AUTO_LAUNCH_ARGS="$flags" ;; *) AUTO_LAUNCH_ARGS="" ;; esac
+  export CLAUDE_FLAGS="$flags" AUTO_LAUNCH_ARGS
+  log "Auto-launch: $autolaunch"
+  [ "$remote" = true ] && export CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX="$(opt '.remote_control_session_prefix // "HomeAssistant"')"
+  if [ "$rcserver" = true ]; then
+    if [ "$remote" != true ]; then warn "remote_control_server requires enable_remote_control - server not started"
+    elif [ "$claude_ok" != true ]; then warn "Remote Control server skipped: the claude CLI is not responding"
+    else step "remote control server" start_remote_control_server "$wd"; fi
+  fi
+
+  step "stdin runner" start_stdin_runner
+  background_jobs "$claude_ok"
+  step "ingress front" start_ingress_front
+  start_terminal "$wd" "$(shell_command "$persist" "$autolaunch" "$wd")"
+}
+
+[ "${ADDON_START_NO_MAIN:-0}" = 1 ] || main "$@"
