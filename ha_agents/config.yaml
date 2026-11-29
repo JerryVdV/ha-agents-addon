@@ -52,6 +52,12 @@ options:
   extra_npm_packages: []
   remote_control_server: false
   remote_control_permission_mode: default
+  gemini_enabled: true
+  gemini_auth: google
+  gemini_api_key: ""
+  gemini_model: ""
+  gemini_approval_mode: default
+  auto_update_gemini: true
 schema:
   default_task_model: str?
   default_task_allowed_tools:
@@ -72,5 +78,11 @@ schema:
     - str?
   remote_control_server: bool
   remote_control_permission_mode: list(default|acceptEdits|auto|plan|dontAsk)
+  gemini_enabled: bool
+  gemini_auth: list(google|api_key)
+  gemini_api_key: password?
+  gemini_model: str?
+  gemini_approval_mode: list(default|auto_edit|plan)
+  auto_update_gemini: bool
 environment:
   TERM: xterm-256color

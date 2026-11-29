@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Gemini CLI** (`gemini`, alias `g`), pinned in the image (0.71.1) and smoke-tested at
+  build time. Settings, sign-in and history persist in `/data/gemini` (`~/.gemini`).
+- Options `gemini_enabled`, `gemini_auth` (`google` sign-in or `api_key`),
+  `gemini_api_key` (kept in the add-on options only, exported as `GEMINI_API_KEY`),
+  `gemini_model`, `gemini_approval_mode` (`default`, `auto_edit`, `plan`; YOLO stays
+  command-line only) and `auto_update_gemini`.
+- Gemini gets the Home Assistant MCP server (`hass-mcp`); the token is referenced as
+  `$HA_TOKEN` and resolved from the environment, never written to `settings.json`.
+  `/homeassistant` and `/share` are trusted folders.
+- Gemini updates run in the background into `/data/npm-cli` with a smoke test and
+  rollback, like Claude Code's; Gemini's own updater is disabled.
+
 ## [0.2.0] - 2026-11-29
 
 ### Changed
