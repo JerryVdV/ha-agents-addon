@@ -1,0 +1,35 @@
+name: Upstream check
+
+# Monthly: open (or update) an issue when robsonfelix/robsonfelix-hass-addons has commits
+# under claudecode/ that are not merged here yet. See docs/UPSTREAM-SYNC.md.
+on:
+  schedule:
+    - cron: '17 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare with upstream
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git remote add upstream https://github.com/robsonfelix/robsonfelix-hass-addons.git
+          git fetch --quiet upstream main
+          NEW=$(git log --oneline HEAD..upstream/main -- claudecode/ | head -50)
+          if [ -z "$NEW" ]; then echo "Up to date with upstream"; exit 0; fi
+          TITLE="Upstream sync: new claudecode commits"
+          BODY=$(printf 'Upstream has commits under `claudecode/` that are not merged here yet:\n\n```\n%s\n```\n\nSee docs/UPSTREAM-SYNC.md.' "$NEW")
+          N=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ -n "$N" ]; then gh issue comment "$N" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi
