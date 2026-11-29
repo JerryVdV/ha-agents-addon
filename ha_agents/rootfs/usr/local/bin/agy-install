@@ -41,7 +41,9 @@ install_agy() {
   [[ "$sha" =~ ^[0-9a-f]{128}$ ]] || { echo "[WARN] agy: no valid SHA-512 in manifest" >&2; return 1; }
   mkdir -p "$DIR/bin"
   tmp=$(mktemp -d "$DIR/.download.XXXXXX")
-  trap 'rm -rf "$tmp"' RETURN
+  # Expanded now: the RETURN trap runs after the function's locals are gone (set -u).
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'; trap - RETURN" RETURN
   echo "[INFO] Downloading Antigravity CLI $(jq -r '.version // "?"' <<< "$manifest") for $plat"
   curl -fsSL -m 600 "$url" -o "$tmp/payload" || { echo "[WARN] agy: download failed" >&2; return 1; }
   echo "$sha  $tmp/payload" | sha512sum -c - > /dev/null || { echo "[WARN] agy: checksum mismatch; not installed" >&2; return 1; }
