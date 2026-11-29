@@ -136,5 +136,13 @@ configuration:
     name: "Iniciar Gemini CLI automaticamente"
     description: >-
       Abre o Gemini CLI em sua própria janela do tmux (`gemini`) ao iniciar o terminal. Troque de janela com Ctrl+b n.
+  login_link_notify:
+    name: "Links de login como notificação"
+    description: >-
+      Quando `claude`, `gemini` ou `gh` mostram um link de login, ele aparece como notificação clicável no Home Assistant (requer persistência de sessão).
+  login_notify_service:
+    name: "Enviar links de login para"
+    description: >-
+      Serviço de notificação opcional que também recebe o link, ex. notify.mobile_app_meu_celular.
 network:
   7681/tcp: Terminal Web (ttyd)
