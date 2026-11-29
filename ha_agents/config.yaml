@@ -1,6 +1,6 @@
 name: HA Agents
 description: Run Claude Code and Gemini CLI inside Home Assistant to create automations, debug issues and manage your smart home configuration
-version: "0.5.0"
+version: "0.6.0"
 slug: ha_agents
 image: ghcr.io/jerryvdv/ha-agents-{arch}
 url: https://github.com/JerryVdV/ha-agents-addon
@@ -62,6 +62,7 @@ options:
   login_link_notify: true
   login_notify_service: ""
   terminal_input: true
+  start_menu: true
 schema:
   default_task_model: str?
   default_task_allowed_tools:
@@ -92,5 +93,6 @@ schema:
   login_link_notify: bool
   login_notify_service: str?
   terminal_input: bool
+  start_menu: bool
 environment:
   TERM: xterm-256color

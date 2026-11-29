@@ -294,6 +294,17 @@ class TestAddonStart(unittest.TestCase):
             "[/usr/local/bin/agent-launch]",
             "[bash", "--login]"])
 
+    def test_menu_is_default_and_auto_launch_wins(self):
+        r = self.stubbed_main("export CLI_VERSION=2.5.0")
+        self.assertIn("cmd=tmux new-session -A -s claude -c /homeassistant /usr/local/bin/agent-menu", r.stdout)
+        self.options({"start_menu": False})
+        r = self.stubbed_main("export CLI_VERSION=2.5.0")
+        self.assertIn("cmd=tmux new-session -A -s claude -c /homeassistant\n", r.stdout + "\n")
+        self.options({"auto_launch_claude": "new"})
+        r = self.stubbed_main("export CLI_VERSION=2.5.0")
+        self.assertIn("/usr/local/bin/agent-launch", r.stdout)
+        self.assertNotIn("agent-menu", r.stdout)
+
     def test_gemini_auto_launch_exported(self):
         self.options({"auto_launch_gemini": True})
         r = self.stubbed_main('export CLI_VERSION=2.5.0; start_terminal() { echo "G=$AUTO_LAUNCH_GEMINI C=$AUTO_LAUNCH_CLAUDE cmd=$2"; exit 0; }')
