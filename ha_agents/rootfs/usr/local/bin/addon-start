@@ -329,13 +329,15 @@ working_dir() {
   [ -d "$wd" ] && echo "$wd" || { warn "working_directory '$wd' does not exist; using /homeassistant"; echo /homeassistant; }
 }
 
+# shell_command <session_persistence> <claude auto-launch off|new|continue> <workdir> <gemini auto-launch true|false>
 shell_command() {
-  local persist=$1 autolaunch=$2 wd=$3
+  local persist=$1 claude=$2 wd=$3 gemini=${4:-false} first="bash --login"
+  { [ "$claude" != off ] || [ "$gemini" = true ]; } && first=/usr/local/bin/agent-launch
   if [ "$persist" = true ]; then
-    [ "$autolaunch" != off ] && echo "tmux new-session -A -s claude -c $wd /usr/local/bin/claude-auto-launch" \
-                             || echo "tmux new-session -A -s claude -c $wd"
+    if [ "$first" = "bash --login" ]; then echo "tmux new-session -A -s claude -c $wd"
+    else echo "tmux new-session -A -s claude -c $wd $first"; fi
   else
-    [ "$autolaunch" != off ] && echo "/usr/local/bin/claude-auto-launch" || echo "bash --login"
+    echo "$first"
   fi
 }
 
@@ -411,7 +413,10 @@ main() {
   [ "$remote" = true ] && flags="--remote-control"
   case "$autolaunch" in continue) AUTO_LAUNCH_ARGS="--continue $flags" ;; new) AUTO_LAUNCH_ARGS="$flags" ;; *) AUTO_LAUNCH_ARGS="" ;; esac
   export CLAUDE_FLAGS="$flags" AUTO_LAUNCH_ARGS
-  log "Auto-launch: $autolaunch"
+  local gemini_launch; gemini_launch=$(opt_bool auto_launch_gemini false)
+  [ "$(opt_bool gemini_enabled true)" = true ] || gemini_launch=false
+  export AUTO_LAUNCH_CLAUDE="$autolaunch" AUTO_LAUNCH_GEMINI="$gemini_launch"
+  log "Auto-launch: claude=$autolaunch gemini=$gemini_launch"
   [ "$remote" = true ] && export CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX="$(opt '.remote_control_session_prefix // "HomeAssistant"')"
   if [ "$rcserver" = true ]; then
     if [ "$remote" != true ]; then warn "remote_control_server requires enable_remote_control - server not started"
@@ -422,7 +427,7 @@ main() {
   step "stdin runner" start_stdin_runner
   background_jobs "$claude_ok"
   step "ingress front" start_ingress_front
-  start_terminal "$wd" "$(shell_command "$persist" "$autolaunch" "$wd")"
+  start_terminal "$wd" "$(shell_command "$persist" "$autolaunch" "$wd" "$gemini_launch")"
 }
 
 [ "${ADDON_START_NO_MAIN:-0}" = 1 ] || main "$@"

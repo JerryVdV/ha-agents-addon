@@ -128,5 +128,9 @@ configuration:
     name: "Auto-update Gemini CLI"
     description: >-
       Check for Gemini CLI updates after startup and install them in the background.
+  auto_launch_gemini:
+    name: "Auto-launch Gemini CLI"
+    description: >-
+      Open Gemini CLI in its own tmux window (`gemini`) when the terminal starts. Switch windows with Ctrl+b n.
 network:
   7681/tcp: Web Terminal (ttyd)

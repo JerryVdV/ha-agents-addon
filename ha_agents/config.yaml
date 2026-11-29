@@ -58,6 +58,7 @@ options:
   gemini_model: ""
   gemini_approval_mode: default
   auto_update_gemini: true
+  auto_launch_gemini: false
 schema:
   default_task_model: str?
   default_task_allowed_tools:
@@ -84,5 +85,6 @@ schema:
   gemini_model: str?
   gemini_approval_mode: list(default|auto_edit|plan)
   auto_update_gemini: bool
+  auto_launch_gemini: bool
 environment:
   TERM: xterm-256color

@@ -21,6 +21,9 @@ All notable changes to this project will be documented in this file.
   (`agents-sync-rules` regenerates it after you edit your rules). The rules tell other
   agents where Claude's memory notes are (read-only) and fix the old claim that
   `/config` does not exist (it is the add-on's own folder).
+- Option `auto_launch_gemini`: opens Gemini CLI in its own tmux window (`gemini`, switch
+  with Ctrl+b n) next to Claude. `agent-launch` replaces `claude-auto-launch` as the
+  first window's program.
 - Gemini updates run in the background into `/data/npm-cli` with a smoke test and
   rollback, like Claude Code's; Gemini's own updater is disabled.
 
