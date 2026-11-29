@@ -144,5 +144,9 @@ configuration:
     name: "Text input from Home Assistant"
     description: >-
       Type text into the terminal from Home Assistant: the "Code invoeren" button on the sign-in push, or the event ha_agents_type_text (e.g. from a dashboard text field). For when pasting into the terminal does not work.
+  start_menu:
+    name: "Agent menu on open"
+    description: >-
+      Show a menu (Claude Code, Gemini CLI, shell) when you open the terminal. Ignored when an auto-launch option is on.
 network:
   7681/tcp: Web Terminal (ttyd)

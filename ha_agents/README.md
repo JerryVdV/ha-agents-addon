@@ -41,6 +41,12 @@ gemini "Why isn't my motion sensor automation working?"
 2. Install **HA Agents** and start it
 3. Open **HA Agents** from the sidebar
 
+When you open HA Agents you get a **menu**: `1` Claude Code, `2` Claude (resume last
+session), `3` Gemini CLI, `4` Gemini (resume last session), `5` shell. Leaving an agent
+(`/exit`, Ctrl+D) brings you back to the menu; closing the panel keeps everything running.
+Turn it off with `start_menu: false`; `auto_launch_claude`/`auto_launch_gemini` take
+precedence when set.
+
 ### 2. Sign in
 
 - **Claude Code**: type `claude` and follow the prompts.

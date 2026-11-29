@@ -149,5 +149,9 @@ configuration:
     name: "Saisie de texte depuis Home Assistant"
     description: >-
       Tape du texte dans le terminal depuis Home Assistant : le bouton "Code invoeren" de la notification push ou l'événement ha_agents_type_text (p. ex. depuis un champ texte du tableau de bord).
+  start_menu:
+    name: "Menu des agents à l'ouverture"
+    description: >-
+      Affiche un menu (Claude Code, Gemini CLI, shell) à l'ouverture du terminal. Ignoré si une option de lancement automatique est active.
 network:
   7681/tcp: Terminal Web (ttyd)

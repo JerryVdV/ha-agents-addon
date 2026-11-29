@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] - 2026-11-29
+
+### Added
+- **Agent menu** when you open the terminal (`start_menu`, default on): Claude Code,
+  Claude (resume), Gemini CLI, Gemini (resume, `--resume latest`), shell - one key each,
+  phone-keyboard friendly. Leaving an agent returns to the menu. Auto-launch options
+  still take precedence. Alias `gr` = `gemini --resume latest`.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added

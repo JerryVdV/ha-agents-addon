@@ -149,5 +149,9 @@ configuration:
     name: "Entrada de texto desde Home Assistant"
     description: >-
       Escribe texto en el terminal desde Home Assistant: el botón "Code invoeren" de la notificación push o el evento ha_agents_type_text (p. ej. desde un campo de texto del panel).
+  start_menu:
+    name: "Menú de agentes al abrir"
+    description: >-
+      Muestra un menú (Claude Code, Gemini CLI, shell) al abrir el terminal. Se ignora si hay una opción de inicio automático activa.
 network:
   7681/tcp: Terminal Web (ttyd)

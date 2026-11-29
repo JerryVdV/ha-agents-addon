@@ -200,8 +200,8 @@ COPY AGENTS.addon.md /usr/share/ha-agents/AGENTS.addon.md
 # COPY works on every builder and needs no syntax image.
 COPY rootfs/root/.tmux.conf /root/.tmux.conf
 COPY rootfs/root/.bashrc /root/.bashrc
-COPY rootfs/usr/local/bin/claude-auto-launch rootfs/usr/local/bin/agent-launch /usr/local/bin/
-RUN chmod +x /usr/local/bin/claude-auto-launch /usr/local/bin/agent-launch
+COPY rootfs/usr/local/bin/claude-auto-launch rootfs/usr/local/bin/agent-launch rootfs/usr/local/bin/agent-menu /usr/local/bin/
+RUN chmod +x /usr/local/bin/claude-auto-launch /usr/local/bin/agent-launch /usr/local/bin/agent-menu
 
 # Playwright MCP launcher: resolves the Playwright Browser hostname each time
 # the MCP server starts (see the script for why this can't happen at boot).
