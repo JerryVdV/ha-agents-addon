@@ -15,6 +15,7 @@ import json
 import os
 import shutil
 import signal
+import time
 import subprocess
 import threading
 import unittest
@@ -220,6 +221,33 @@ class TestStdinRunnerWithoutClaude(RunnerTestBase):
         self.assertEqual(ready["path"], "/core/api/events/claudecode_runner_ready")
         self.assertEqual(ready["auth"], f"Bearer {TOKEN}")
         self.assertEqual(ready["json"], {"model": "sonnet"})
+
+    def test_old_task_logs_are_pruned_and_new_dir_is_private(self):
+        os.makedirs(self.log_dir, exist_ok=True)
+        for i in range(4):
+            path = os.path.join(self.log_dir, f"r{i}-2026.log")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("x")
+            os.utime(path, (1000 + i, 1000 + i))   # r3 newest; all older than 30 days
+        keep = os.path.join(self.log_dir, "fresh.log")
+        with open(keep, "w", encoding="utf-8") as f:
+            f.write("x")
+        self.env["STDIN_RUNNER_LOG_KEEP_COUNT"] = "3"
+        self.start()
+        self.assertEqual(sorted(os.listdir(self.log_dir)), ["fresh.log"])
+        self.assertEqual(oct(os.stat(self.log_dir).st_mode & 0o777), "0o700")
+
+    def test_task_logs_capped_by_count(self):
+        os.makedirs(self.log_dir, exist_ok=True)
+        now = time.time()
+        for i in range(5):
+            path = os.path.join(self.log_dir, f"r{i}.log")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("x")
+            os.utime(path, (now - 100 + i, now - 100 + i))
+        self.env["STDIN_RUNNER_LOG_KEEP_COUNT"] = "2"
+        self.start()
+        self.assertEqual(sorted(os.listdir(self.log_dir)), ["r3.log", "r4.log"])
 
     def test_missing_prompt_is_reported_not_run(self):
         self.start()

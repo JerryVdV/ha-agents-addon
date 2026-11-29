@@ -30,8 +30,14 @@ import struct
 import sys
 import time
 
-HOST = os.environ.get("HA_WS_HOST", "supervisor")        # overridable for tests
-PORT = int(os.environ.get("HA_WS_PORT", "80"))
+# The target can only be redirected when HA_WS_TEST=1 (the test-suite): otherwise an
+# environment variable (set by a prompt-injected agent, say) could send the Supervisor
+# token to another host.
+_TEST = os.environ.get("HA_WS_TEST") == "1"
+HOST = os.environ.get("HA_WS_HOST", "supervisor") if _TEST else "supervisor"
+PORT = int(os.environ.get("HA_WS_PORT", "80")) if _TEST else 80
+# Largest message accepted from the server (a big lovelace config is a few MB).
+MAX_FRAME = 64 * 1024 * 1024
 PATH = "/core/websocket"
 CONNECT_TIMEOUT = 30
 
@@ -111,6 +117,8 @@ class Conn:
                 n = struct.unpack(">H", self.recv_exact(2))[0]
             elif n == 127:
                 n = struct.unpack(">Q", self.recv_exact(8))[0]
+            if n > MAX_FRAME or sum(map(len, parts)) + n > MAX_FRAME:
+                raise Fail(f"message from server larger than {MAX_FRAME} bytes")
             payload = self.recv_exact(n) if n else b""
             if opcode == 0x9:  # ping -> pong; it must be a pong frame: HA drops the
                 self.send(payload, 0xA)  # connection ("invalid JSON") if it arrives as text

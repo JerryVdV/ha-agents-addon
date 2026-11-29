@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.1] - 2026-11-29
+
+### Security
+- `ha-ws` only honours `HA_WS_HOST`/`HA_WS_PORT` when `HA_WS_TEST=1` (the test-suite), so
+  an environment variable can no longer redirect the Supervisor token to another host.
+  Messages larger than 64 MB are refused.
+- Headless task transcripts (`task-logs/`) are created private (`umask 077`, directory
+  `700`) and pruned: older than 30 days or beyond the newest 200 are removed.
+- `claude-login-url` creates its file with mode 600 from the start instead of
+  `chmod`-ing it afterwards.
+- `SECURITY.md`: report vulnerabilities privately via GitHub.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
