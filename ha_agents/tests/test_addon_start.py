@@ -267,7 +267,7 @@ class TestAddonStart(unittest.TestCase):
         self.assertIn("TERMINAL", r.stdout)
         self.assertIn("BACKGROUND false", r.stdout)
         # a dead CLI disables auto-launch and the Remote Control server
-        self.assertNotIn("claude-auto-launch", r.stdout)
+        self.assertNotIn("agent-launch", r.stdout)
         self.assertNotIn("RCSERVER", r.stdout)
 
     def test_terminal_starts_when_a_step_fails(self):
@@ -281,8 +281,23 @@ class TestAddonStart(unittest.TestCase):
         wd.mkdir()
         self.options({"auto_launch_claude": "new", "working_directory": str(wd)})
         r = self.stubbed_main("export CLI_VERSION=2.5.0")
-        self.assertIn(f"TERMINAL wd={wd} cmd=tmux new-session -A -s claude -c {wd} /usr/local/bin/claude-auto-launch", r.stdout)
+        self.assertIn(f"TERMINAL wd={wd} cmd=tmux new-session -A -s claude -c {wd} /usr/local/bin/agent-launch", r.stdout)
         self.assertIn("BACKGROUND true", r.stdout)
+
+    def test_shell_command_variants(self):
+        r = self.run_bash('for a in "true off false" "true off true" "false new false" "false off true" "false off false"; do '
+                          'set -- $a; echo "[$(shell_command $1 $2 /w $3)]"; done')
+        self.assertEqual(r.stdout.split(), [
+            "[tmux", "new-session", "-A", "-s", "claude", "-c", "/w]",
+            "[tmux", "new-session", "-A", "-s", "claude", "-c", "/w", "/usr/local/bin/agent-launch]",
+            "[/usr/local/bin/agent-launch]",
+            "[/usr/local/bin/agent-launch]",
+            "[bash", "--login]"])
+
+    def test_gemini_auto_launch_exported(self):
+        self.options({"auto_launch_gemini": True})
+        r = self.stubbed_main('export CLI_VERSION=2.5.0; start_terminal() { echo "G=$AUTO_LAUNCH_GEMINI C=$AUTO_LAUNCH_CLAUDE cmd=$2"; exit 0; }')
+        self.assertIn("G=true C=off cmd=tmux new-session -A -s claude -c /homeassistant /usr/local/bin/agent-launch", r.stdout)
 
     def test_missing_working_directory_falls_back(self):
         self.options({"working_directory": "/does/not/exist"})

@@ -133,5 +133,9 @@ configuration:
     name: "Mise à jour automatique de Gemini CLI"
     description: >-
       Recherche les mises à jour de Gemini CLI après le démarrage et les installe en arrière-plan.
+  auto_launch_gemini:
+    name: "Lancer Gemini CLI automatiquement"
+    description: >-
+      Ouvre Gemini CLI dans sa propre fenêtre tmux (`gemini`) au démarrage du terminal. Changez de fenêtre avec Ctrl+b n.
 network:
   7681/tcp: Terminal Web (ttyd)
