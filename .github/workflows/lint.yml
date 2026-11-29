@@ -2,23 +2,37 @@ name: Lint
 
 # Runs on every PR and push to main. Deliberately fast (~1 min): the point is
 # to give a signal before anyone spends time on a multi-architecture build.
+#
+# Also callable: build.yml calls it on a tag, so nothing is published unless
+# lint passed on exactly the tagged commit.
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Per PR, superseded runs cancelled. When called from build.yml this is
+  # prefixed by the caller's workflow name, so it never collides with it.
+  group: lint-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   addon:
     name: Add-on config
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Lint ha_agents
-        uses: frenck/action-addon-linter@v2
+        uses: frenck/action-addon-linter@479f4f053b96ed00a83ce2c7d8f858e22475aa98  # v2.21.3
         with:
           path: ./ha_agents
-
 
       - name: Install PyYAML
         run: pip install --quiet pyyaml
@@ -37,8 +51,10 @@ jobs:
       matrix:
         addon: [ha_agents]
     steps:
-      - uses: actions/checkout@v7
-      - uses: hadolint/hadolint-action@v3.5.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387  # v3.5.0
         with:
           dockerfile: ${{ matrix.addon }}/Dockerfile
           # DL3018: apk without a pinned version. The add-on deliberately

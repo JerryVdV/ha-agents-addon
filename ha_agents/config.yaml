@@ -8,16 +8,12 @@ arch:
   - amd64
   - aarch64
 # Share the host's UTS namespace so the container's hostname is the Home
-# Assistant host's (e.g. "homeassistant") rather than the add-on slug
-# ("xxxxxxxx-ha-agents"): Claude Code reports the machine's hostname to
-# claude.ai for Remote Control, and `hostname` in the terminal matches the box.
-# Nothing the add-on runs reads the container hostname (the Playwright launcher
-# derives its target from the add-on slug). The AppArmor profile grants no
-# sys_admin, so a process in this container cannot call sethostname() (the
-# add-on's Docker socket and full_access reach the host anyway, as the README's
-# security note says). Docker still writes the container id, not the host's
-# name, into /etc/hosts, so `homeassistant` keeps resolving through the
-# Supervisor's DNS to HA Core (checked on a live install, 2026-11-03).
+# Assistant host's (e.g. "homeassistant") rather than the add-on slug: Claude
+# Code reports the machine's hostname to claude.ai for Remote Control, and
+# `hostname` in the terminal matches the box. The AppArmor profile grants no
+# sys_admin, so a process in this container cannot call sethostname(). Docker
+# still writes the container id into /etc/hosts, so `homeassistant` keeps
+# resolving through the Supervisor's DNS to HA Core.
 host_uts: true
 stdin: true
 ingress: true
@@ -26,11 +22,11 @@ ingress_stream: true
 panel_icon: mdi:brain
 panel_title: HA Agents
 homeassistant_api: true
-auth_api: true
 hassio_api: true
+# manager: needed for `ha apps ...` (add-on management). Not removed: it is part of
+# what the agents are for. docker_api, full_access and auth_api were dropped in
+# 0.2.0 - nothing used them (no Docker client, no /auth calls).
 hassio_role: manager
-docker_api: true
-full_access: true
 map:
   - homeassistant_config:rw
   - ssl:ro

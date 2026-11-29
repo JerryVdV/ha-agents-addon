@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **Startup is a script** (`/usr/local/bin/addon-start`) instead of a 170-line inline
+  `CMD` string. Every step logs a warning and carries on when it fails: an invalid
+  `settings.json`/`.claude.json` (backed up and reset), a failed MCP registration or a
+  dead CLI can no longer stop the terminal from starting.
+- **Agent state lives in `/data/claude`** (private to the add-on) instead of
+  `/homeassistant/.claudecode`, which other add-ons can read and which ends up in every
+  HA backup. State from `/homeassistant/.claudecode` is copied once on first start; the
+  original is left in place. `gh` login persists in `/data/gh`.
+- **Web terminal only through ingress**: ttyd listens on a unix socket; the TCP port only
+  accepts the Supervisor's ingress proxy.
+- **Updates no longer delay startup**: Claude Code updates and `extra_npm_packages` run in
+  the background after the terminal is up and install into `/data/npm-cli` /
+  `/data/npm-extra`, so they persist instead of being downloaded again on every boot.
+  Claude's own updater is disabled. On AVX-less CPUs the working fallback version is
+  remembered instead of searched again on every boot.
+- MCP servers are written directly into `~/.claude.json` (no CLI cold starts); stale
+  `Glob`/`Grep`/`Read(/config/**)` allow rules are removed.
+- **Fewer privileges**: `docker_api`, `full_access` and `auth_api` removed (unused), as
+  are `docker-cli` and the AppArmor capabilities `net_admin`, `dac_override` and
+  `dac_read_search`. `/usr/local` is read-only at runtime, `ptrace` is denied.
+- `working_directory` is now honoured; `extra_npm_packages` entries starting with `-` are
+  rejected and errors are actually reported.
 ### Security
 - Headless tasks (`stdin-runner`): `run_id` is sanitized before it is used in the
   log path (`[A-Za-z0-9._-]`, no leading dot, max 64 characters, fallback `task`),

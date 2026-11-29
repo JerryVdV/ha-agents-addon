@@ -184,7 +184,7 @@ Then: `action: script.claude_agent` with `prompt:` / `run_id:` data.
 | `auto_launch_claude` | Start Claude Code automatically when the terminal opens: `off` (plain shell), `new` (fresh session), or `continue` (resume the last session). Exiting Claude drops you into a shell | off |
 | `enable_remote_control` | View and steer the session from claude.ai/code or the Claude mobile app. See the security note below | false |
 | `remote_control_session_prefix` | Prefix for auto-generated Remote Control session names | HomeAssistant |
-| `extra_npm_packages` | List of npm package specs to install at every container start under `/homeassistant/.claudecode/npm-global` (persistent across add-on rebuilds). Bin dir is on `PATH`. Use to add custom MCP servers without forking the Dockerfile. | `[]` |
+| `extra_npm_packages` | List of npm package specs, installed in the background into `/data/npm-extra` (private to the add-on, persistent) whenever the list changes. Bin dir is at the end of `PATH`. Use to add custom MCP servers without forking the Dockerfile. | `[]` |
 | `remote_control_server` | Run a Remote Control server at boot so you can start new sessions from claude.ai/code or the Claude mobile app. Requires `enable_remote_control` | false |
 | `remote_control_permission_mode` | Permission mode for sessions started through the server: `default`, `acceptEdits`, `auto`, `plan` or `dontAsk` | default |
 
@@ -214,14 +214,14 @@ Add-on updates rebuild the container and wipe anything you `npm install -g` manu
    ```bash
    claude mcp add-json filesystem '{"command":"mcp-server-filesystem","args":["/homeassistant"]}' -s user
    ```
-   The binary lives at `/homeassistant/.claudecode/npm-global/bin/<bin-name>` and that directory is on `PATH`, so referencing it by name works.
+   The binary lives at `/data/npm-extra/bin/<bin-name>` and that directory is on `PATH`, so referencing it by name works.
 
-The MCP registration itself is persistent (stored in `~/.claude/settings.json`, which is symlinked to the HA volume), so step 3 is one-time.
+The MCP registration itself is persistent (stored in `~/.claude/settings.json`, which is symlinked to `/data/claude`), so step 3 is one-time.
 
 **Caveats:**
-- Re-installs on every container start; unpinned packages get the latest each time.
+- Installed only when the list changes; pin versions (`name@1.2.3`) for reproducible installs. Entries starting with `-` are rejected.
 - A bad package name logs `[WARN]` but doesn't stop the add-on.
-- Don't know the binary name? Run `ls /homeassistant/.claudecode/npm-global/bin/` after install.
+- Don't know the binary name? Run `ls /data/npm-extra/bin/` after install.
 
 ## File Locations
 
@@ -235,7 +235,7 @@ The MCP registration itself is persistent (stored in `~/.claude/settings.json`, 
 
 ## Customizing Claude's Instructions
 
-The add-on regenerates `~/.claude/CLAUDE.md` (Claude Code's persistent instructions file) on every start, so don't edit it directly. Put your own instructions in `/homeassistant/.claudecode/CLAUDE.user.md` instead: the add-on creates it empty, never modifies it, and `CLAUDE.md` imports it — so anything you write there loads into every Claude Code session and survives restarts and add-on updates.
+The add-on regenerates `~/.claude/CLAUDE.md` (Claude Code's persistent instructions file) on every start, so don't edit it directly. Put your own instructions in `/data/claude/CLAUDE.user.md` instead: the add-on creates it empty, never modifies it, and `CLAUDE.md` imports it — so anything you write there loads into every Claude Code session and survives restarts and add-on updates.
 
 ## Session Persistence
 
@@ -258,10 +258,10 @@ If you're new to tmux:
 
 ### Customizing tmux
 
-Anything you put in `/homeassistant/.claudecode/tmux.conf` is loaded last and overrides the defaults. That file lives in your config directory, so it survives restarts, rebuilds and reinstalls:
+Anything you put in `/data/claude/tmux.conf` is loaded last and overrides the defaults. It lives in the add-on's private data, so it survives restarts and updates:
 
 ```bash
-echo 'set -g mouse off' > /homeassistant/.claudecode/tmux.conf
+echo 'set -g mouse off' > /data/claude/tmux.conf
 ```
 
 Turning the mouse off restores native browser selection and copy/paste while keeping persistent sessions. Alternatively set `session_persistence: false` to drop tmux entirely.
@@ -325,9 +325,10 @@ If you would rather have the URL as plain text — to open it on another machine
 
 ### Container Security
 - The Supervisor token is passed in via the environment and is not written to disk. Versions before 1.2.65 persisted it into `settings.json` inside your config directory, which is included in Home Assistant backups; 1.2.65 scrubs it on startup
-- Claude Code's credentials live in `/homeassistant/.claudecode/`, part of your config directory and therefore included in backups. Treat HA backups as secrets
+- Claude Code's credentials, settings, memory and transcripts live in `/data/claude` (private to this add-on: not visible over Samba/File Editor and only in this add-on's own backup). On first start, state from `/homeassistant/.claudecode` (older versions / the upstream add-on) is copied once; delete that folder after switching over
+- The web terminal is only reachable through Home Assistant ingress: ttyd listens on a unix socket and the TCP port accepts only the Supervisor's ingress proxy
 - File access is limited to mapped directories
-- The add-on runs as root with `full_access`, Docker socket access, and the Supervisor API. Anything that can drive Claude Code here can control your Home Assistant host
+- The add-on runs as root with the Supervisor API (`manager` role) and read-write access to your configuration. Anything that can drive the agents here can control your Home Assistant installation. It does not get Docker access or `full_access`, and the AppArmor profile keeps the image's own tools read-only
 
 ## Troubleshooting
 
