@@ -101,7 +101,7 @@ configuration:
       remote_control:
         name: "Antigravity Remote Control"
         description: >-
-          `session`: a aba do Antigravity sempre abre e retoma sua última conversa com o Remote Control ativado, para continuá-la pelo painel do Antigravity no celular (antigravity.google.com). `server`: executa o daemon de remote-control do Antigravity para que o painel possa iniciar novas sessões nesta máquina; o add-on o mantém rodando. Requer login no Antigravity.
+          `session`: a aba do Antigravity sempre abre e retoma sua última conversa com o Remote Control ativado, para continuá-la pelo painel do Antigravity no celular (antigravity.google.com). `server`: o mesmo, mais o daemon de remote-control do Antigravity, para que o painel possa iniciar novas sessões nesta máquina; o add-on o mantém rodando. Requer login no Antigravity.
       instance_name:
         name: "Nome da instância do Antigravity"
         description: >-

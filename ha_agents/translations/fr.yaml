@@ -98,7 +98,7 @@ configuration:
       remote_control:
         name: "Antigravity Remote Control"
         description: >-
-          `session` : l'onglet Antigravity s'ouvre toujours et reprend votre dernière conversation avec Remote Control activé, pour la poursuivre depuis le tableau de bord Antigravity sur votre téléphone (antigravity.google.com). `server` : lance le démon remote-control d'Antigravity pour que le tableau de bord puisse démarrer de nouvelles sessions sur cette machine ; l'add-on le maintient en marche. Nécessite d'être connecté à Antigravity.
+          `session` : l'onglet Antigravity s'ouvre toujours et reprend votre dernière conversation avec Remote Control activé, pour la poursuivre depuis le tableau de bord Antigravity sur votre téléphone (antigravity.google.com). `server` : la même chose, plus le démon remote-control d'Antigravity, pour que le tableau de bord puisse démarrer de nouvelles sessions sur cette machine ; l'add-on le maintient en marche. Nécessite d'être connecté à Antigravity.
       instance_name:
         name: "Nom d'instance Antigravity"
         description: >-

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.2] - 2026-11-30
+
+### Fixed
+- **`antigravity.remote_control: server` now also resumes the Antigravity tab with Remote
+  Control on** (`agy --continue --remote-control`), like `session`. Before, `server` only
+  ran the daemon and the tab started a fresh, local-only `agy`, so the conversation you were
+  in was neither resumed nor reachable from the dashboard after a restart.
+
 ## [0.15.1] - 2026-11-30
 
 ### Fixed

@@ -146,6 +146,10 @@ class TestAgyRemoteControl(unittest.TestCase):
         self.assertIn("AGY=true ARGS=--continue --remote-control FLAGS=--remote-control", r.stdout)
         self.assertIn("agent-launch", r.stdout)
 
+    def test_server_mode_also_resumes_the_tab_with_remote_control(self):
+        r = self.run_start({"antigravity_remote_control": "server"}, self.MAIN_STUBS)
+        self.assertIn("AGY=true ARGS=--continue --remote-control FLAGS=--remote-control", r.stdout)
+
     def test_off_by_default(self):
         r = self.run_start({}, self.MAIN_STUBS)
         self.assertIn("AGY=false ARGS= FLAGS=", r.stdout)

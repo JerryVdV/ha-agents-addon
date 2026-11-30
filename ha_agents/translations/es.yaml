@@ -101,7 +101,7 @@ configuration:
       remote_control:
         name: "Antigravity Remote Control"
         description: >-
-          `session`: la pestaña de Antigravity se abre siempre y reanuda tu última conversación con Remote Control activado, para seguirla desde el panel de Antigravity en tu teléfono (antigravity.google.com). `server`: ejecuta el daemon de remote-control de Antigravity para que el panel pueda iniciar sesiones nuevas en esta máquina; el complemento lo mantiene en marcha. Requiere haber iniciado sesión en Antigravity.
+          `session`: la pestaña de Antigravity se abre siempre y reanuda tu última conversación con Remote Control activado, para seguirla desde el panel de Antigravity en tu teléfono (antigravity.google.com). `server`: lo mismo, más el daemon de remote-control de Antigravity, para que el panel pueda iniciar sesiones nuevas en esta máquina; el complemento lo mantiene en marcha. Requiere haber iniciado sesión en Antigravity.
       instance_name:
         name: "Nombre de instancia de Antigravity"
         description: >-

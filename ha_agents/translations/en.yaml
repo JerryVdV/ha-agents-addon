@@ -99,7 +99,7 @@ configuration:
       remote_control:
         name: "Antigravity Remote Control"
         description: >-
-          `session`: the Antigravity tab always opens and resumes your last conversation with Remote Control on, so you continue it from the Antigravity dashboard on your phone (antigravity.google.com). `server`: run Antigravity's remote-control daemon so the dashboard can start new sessions on this box; the add-on keeps it running. Needs a signed-in Antigravity.
+          `session`: the Antigravity tab always opens and resumes your last conversation with Remote Control on, so you continue it from the Antigravity dashboard on your phone (antigravity.google.com). `server`: the same, plus Antigravity's remote-control daemon so the dashboard can also start new sessions on this box; the add-on keeps it running. Needs a signed-in Antigravity.
       instance_name:
         name: "Antigravity instance name"
         description: >-
