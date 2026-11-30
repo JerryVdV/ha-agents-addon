@@ -76,6 +76,8 @@ installing therefore takes a few minutes; the terminal and the menu work meanwhi
   tappable line, then a field for the code that goes to the right agent.
 - **⌨ Invoeren** (top right): a normal text field where long-press → *Paste* works; the
   text is typed into the active tab.
+- **⇅ Toetsen** (top right): Esc, Tab, ⇧Tab, arrows, ⏎, Ctrl+C and Ctrl+O as buttons, to
+  move through the agents' menus and permission prompts on a phone.
 - The **Home Assistant notification** (bell) with the link stays until you are signed in.
 
 - **Claude Code**: type `claude` and follow the prompts.

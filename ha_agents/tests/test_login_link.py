@@ -3,6 +3,7 @@
 login-link is sourced with LOGIN_LINK_NO_MAIN=1 and `tmux` replaced by a shell function
 that records its arguments; LOGIN_LINK_CURRENT points at a temp file.
 """
+import json
 import os
 import re
 import shutil
@@ -128,6 +129,24 @@ class TestInputBar(unittest.TestCase):
         r = subprocess.run(["node", "-e", "new Function(require('fs').readFileSync(0,'utf8'))"],
                            input=js, capture_output=True, text=True, timeout=30, check=False)
         self.assertEqual(r.returncode, 0, r.stderr)
+
+    @unittest.skipUnless(shutil.which("node"), "node is required")
+    def test_key_bar_sends_terminal_sequences(self):
+        harness = Path(__file__).parent / "keybar_harness.js"
+        def keys(mode):
+            r = subprocess.run(["node", str(harness), str(BAR), mode], capture_output=True, text=True,
+                               timeout=30, check=False)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            return json.loads(r.stdout)
+        k = keys("normal")
+        self.assertEqual(k["Esc"], "\x1b")
+        self.assertEqual(k["⇧Tab"], "\x1b[Z")
+        self.assertEqual(k["↑"], "\x1b[A")
+        self.assertEqual(k["↓"], "\x1b[B")
+        self.assertEqual(k["⏎"], "\r")
+        self.assertEqual(k["Ctrl+C"], "\x03")
+        self.assertEqual(k["Ctrl+O"], "\x0f")
+        self.assertEqual(keys("app")["↑"], "\x1bOA", "application cursor mode uses SS3")
 
     def test_dockerfile_injects_bar_before_body_end(self):
         d = (ADDON / "Dockerfile").read_text()
