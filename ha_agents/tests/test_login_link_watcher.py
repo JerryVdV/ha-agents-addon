@@ -91,7 +91,7 @@ class TestLoginLinkWatcher(unittest.TestCase):
                   + "\n".join(" " + r + "   " for r in rows)
                   + "\n\n If you aren't automatically redirected, paste the authorization code below:\n")
         r = self.run_watcher("links_in_panes", screen)
-        rows_out = [line.split("\t") for line in r.stdout.strip().splitlines()]
+        rows_out = [line.split("\t") for line in r.stdout.splitlines() if line]
         self.assertEqual(rows_out, [["Antigravity (Google)", url, "%7", ""]], r.stdout)
 
     def test_new_link_creates_notification_once(self):
