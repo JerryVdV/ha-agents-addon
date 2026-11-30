@@ -59,7 +59,7 @@ run_choice() {
   case "$1" in
     1|""|2) [ "$CLAUDE_ENABLED" = true ] || return 1
             if ! command -v claude > /dev/null 2>&1; then
-              printf '\n  Claude Code wordt nog gedownload (eerste start, ~240 MB). Probeer het over een minuut opnieuw.\n'
+              printf '\n  Claude Code wordt nog gedownload (eerste start, ~340 MB). Probeer het over een minuut opnieuw.\n'
               sleep 3; return 0
             fi
             local -a cmd=(claude "${flags[@]}"); [ "$1" = 2 ] && cmd=(claude --continue "${flags[@]}")

@@ -140,6 +140,27 @@ class TestAgentOptions(unittest.TestCase):
                           'remove_gemini() { :; }; install_antigravity() { :; }; background_jobs false true /w; wait')
         self.assertLess(r.stdout.index("INSTALL"), r.stdout.index("RC /w"))
 
+    def test_claude_duplicate_binary_is_pruned(self):
+        pkg = self.data / "npm-cli" / "lib" / "node_modules" / "@anthropic-ai" / "claude-code"
+        (pkg / "bin").mkdir(parents=True)
+        (pkg / "bin" / "claude.exe").write_text("binary")
+        dup = pkg / "node_modules" / "@anthropic-ai" / "claude-code-linux-arm64-musl"
+        dup.mkdir(parents=True)
+        (dup / "claude").write_text("binary")
+        r = self.run_bash('cli_version() { echo 2.1.326; }; prune_claude_duplicate')
+        self.assertFalse(dup.exists())
+        self.assertTrue((pkg / "bin" / "claude.exe").exists())
+        self.assertIn("duplicate copy", r.stdout)
+
+    def test_duplicate_kept_when_the_copy_does_not_run(self):
+        pkg = self.data / "npm-cli" / "lib" / "node_modules" / "@anthropic-ai" / "claude-code"
+        (pkg / "bin").mkdir(parents=True)
+        (pkg / "bin" / "claude.exe").write_text("binary")
+        dup = pkg / "node_modules" / "@anthropic-ai" / "claude-code-linux-arm64-musl"
+        dup.mkdir(parents=True)
+        self.run_bash('cli_version() { :; }; prune_claude_duplicate')
+        self.assertTrue(dup.exists())
+
     # ---- graceful stop
 
     def test_graceful_stop_hangs_up_agents_then_stops_terminal(self):

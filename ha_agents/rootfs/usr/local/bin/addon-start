@@ -339,6 +339,7 @@ update_cli() {
   if run_npm "$NPM_CLI" install -g --no-fund --no-audit "$pkg@$latest" > /dev/null 2>&1 \
      && [ "$(cli_version "$NPM_CLI/bin/$bin")" = "$latest" ]; then
     log "$bin $latest installed"
+    [ "$pkg" = "$CLAUDE_PKG" ] && prune_claude_duplicate
   else
     warn "$bin $latest failed to install or does not run here; keeping ${current:-the previous version}"
     run_npm "$NPM_CLI" uninstall -g "$pkg" > /dev/null 2>&1 || true
@@ -349,14 +350,29 @@ update_cli() {
 # claude_enabled is on, from the claude_update_channel dist-tag; removed when switched off
 # (sign-in, settings and memory in /data/claude are kept).
 CLAUDE_PKG=@anthropic-ai/claude-code
+
+# Claude Code's npm installer copies the native binary from its platform package
+# (node_modules/@anthropic-ai/claude-code-linux-*) to bin/claude.exe and leaves the original:
+# the same ~340 MB twice. Once the copy runs, drop the platform package.
+prune_claude_duplicate() {
+  local pkg="$NPM_CLI/lib/node_modules/$CLAUDE_PKG" d freed=false
+  [ -s "$pkg/bin/claude.exe" ] && [ -n "$(cli_version "$pkg/bin/claude.exe")" ] || return 0
+  for d in "$pkg"/node_modules/@anthropic-ai/claude-code-*; do
+    [ -d "$d" ] || continue
+    rm -rf "$d" && freed=true
+  done
+  [ "$freed" = true ] && log "Claude Code: removed the duplicate copy of the binary (~340 MB)"
+  return 0
+}
+
 install_claude() {
   [ -n "$(cli_version claude)" ] && return 0
   has_avx || { claude_fallback; return; }
   local tag ver; tag=$(opt '.claude_update_channel // "stable"')
-  log "Installing Claude Code ($tag) - first start, about 240 MB; the terminal works meanwhile"
+  log "Installing Claude Code ($tag) - first start, about 340 MB; the terminal works meanwhile"
   if run_npm "$NPM_CLI" install -g --no-fund --no-audit "$CLAUDE_PKG@$tag" > /dev/null 2>&1; then
     ver=$(cli_version "$NPM_CLI/bin/claude")
-    [ -n "$ver" ] && { log "Claude Code $ver installed"; return 0; }
+    [ -n "$ver" ] && { log "Claude Code $ver installed"; prune_claude_duplicate; return 0; }
   fi
   warn "Claude Code ($tag) could not be installed or does not run here; searching for one that does"
   claude_fallback
