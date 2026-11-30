@@ -355,6 +355,31 @@ install_extra_npm() {
 # First start: download agy from Google (checksum-verified); later it updates itself.
 install_antigravity() { AGY_DIR="$AGY_DIR" /usr/local/bin/agy-install --dir "$AGY_DIR"; }
 
+# antigravity_remote_control: server = Antigravity's remote-control daemon, so the Antigravity
+# Remote Control dashboard (antigravity.google.com) can start sessions on this box. agy would
+# register it with systemd; there is none in the container, so it runs as a background
+# process that does not restart itself - this watchdog does. Needs a signed-in agy.
+# agy_cmd <seconds> <args...>: agy with a time limit (a function so tests can replace it;
+# `timeout` would bypass a shell function and run the real CLI).
+agy_cmd() { local t=$1; shift; timeout "$t" agy "$@"; }
+
+agy_rc_server() {
+  local name; name=$(opt '.antigravity_instance_name // "HomeAssistant"')
+  [[ "$name" =~ ^[A-Za-z0-9._\ -]{1,40}$ ]] || { warn "antigravity_instance_name has invalid characters; using HomeAssistant"; name=HomeAssistant; }
+  local delay=60 announced=false
+  while true; do
+    if ! agy_cmd 20 remote-control status 2>/dev/null | grep -q "status: active"; then
+      if agy_cmd 60 remote-control start --name "$name" > /dev/null 2>&1; then
+        log "Antigravity Remote Control daemon running as \"$name\" (antigravity.google.com)"; announced=true
+      elif [ "$announced" = false ]; then
+        warn "Antigravity Remote Control daemon did not start (signed in to agy? start agy once and sign in)"
+        announced=true
+      fi
+    fi
+    sleep "$delay"
+  done
+}
+
 # Switched off = no disk space: remove the downloaded program, keep sign-in and settings
 # (in /data/gemini), so switching it on again needs no new sign-in.
 remove_antigravity() {
@@ -407,6 +432,9 @@ background_jobs() {
     fi
     if [ "$(opt_bool antigravity_enabled true)" = true ]; then
       step "antigravity install" install_antigravity
+      if [ "$(opt '.antigravity_remote_control // "off"')" = server ] && command -v agy > /dev/null 2>&1; then
+        agy_rc_server &
+      fi
     else
       step "antigravity removal" remove_antigravity
     fi
@@ -559,13 +587,18 @@ main() {
   export CLAUDE_FLAGS="$flags" AUTO_LAUNCH_ARGS
   local gemini_launch; gemini_launch=$(opt_bool auto_launch_gemini false)
   [ "$(opt_bool gemini_enabled false)" = true ] || gemini_launch=false
-  local agy_launch; agy_launch=$(opt_bool auto_launch_antigravity false)
+  local agy_launch agy_rc; agy_launch=$(opt_bool auto_launch_antigravity false)
+  agy_rc=$(opt '.antigravity_remote_control // "off"')
+  # session: the Antigravity tab always opens and resumes the last conversation, reachable
+  # from the Remote Control dashboard (like auto_launch_claude: continue + Remote Control).
+  export AGY_FLAGS=""; [ "$agy_rc" = session ] && { AGY_FLAGS="--remote-control"; agy_launch=true; }
+  export AGY_LAUNCH_ARGS="$AGY_FLAGS"; [ "$agy_rc" = session ] && AGY_LAUNCH_ARGS="--continue $AGY_FLAGS"
   [ "$(opt_bool antigravity_enabled true)" = true ] || agy_launch=false
   export AUTO_LAUNCH_CLAUDE="$autolaunch" AUTO_LAUNCH_GEMINI="$gemini_launch" AUTO_LAUNCH_AGY="$agy_launch"
   export GEMINI_ENABLED; GEMINI_ENABLED=$(opt_bool gemini_enabled false)
   local menu; menu=$(opt_bool start_menu true)
   export START_MENU="$menu"
-  log "Auto-launch: claude=$autolaunch gemini=$gemini_launch antigravity=$agy_launch"
+  log "Auto-launch: claude=$autolaunch gemini=$gemini_launch antigravity=$agy_launch (remote control: $agy_rc)"
   [ "$remote" = true ] && export CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX="$(opt '.remote_control_session_prefix // "HomeAssistant"')"
   if [ "$rcserver" = true ]; then
     if [ "$remote" != true ]; then warn "remote_control_server requires enable_remote_control - server not started"

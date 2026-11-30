@@ -1,6 +1,6 @@
 name: HA Agents
 description: Run Claude Code and Gemini CLI inside Home Assistant to create automations, debug issues and manage your smart home configuration
-version: "0.13.0"
+version: "0.14.0"
 slug: ha_agents
 image: ghcr.io/jerryvdv/ha-agents-{arch}
 url: https://github.com/JerryVdV/ha-agents-addon
@@ -63,6 +63,8 @@ options:
   auto_update_gemini: true
   auto_launch_gemini: false
   auto_launch_antigravity: false
+  antigravity_remote_control: "off"
+  antigravity_instance_name: HomeAssistant
   claude_enabled: true
   antigravity_enabled: true
   claude_update_channel: stable
@@ -99,6 +101,8 @@ schema:
   auto_update_gemini: bool
   auto_launch_gemini: bool
   auto_launch_antigravity: bool
+  antigravity_remote_control: list(off|session|server)
+  antigravity_instance_name: str?
   claude_enabled: bool
   antigravity_enabled: bool
   claude_update_channel: list(stable|latest)

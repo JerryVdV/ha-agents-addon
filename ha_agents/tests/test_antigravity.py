@@ -119,6 +119,60 @@ class TestAgyConfig(unittest.TestCase):
         self.assertNotIn("homeassistant", servers)
 
 
+@unittest.skipUnless(shutil.which("jq"), "jq is required")
+class TestAgyRemoteControl(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        (self.tmp / "data").mkdir()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_start(self, opts, body):
+        (self.tmp / "data" / "options.json").write_text(json.dumps(opts))
+        env = dict(os.environ, ADDON_START_NO_MAIN="1", OPTIONS_FILE=str(self.tmp / "data" / "options.json"),
+                   DATA_DIR=str(self.tmp / "data"), HOME_DIR=str(self.tmp / "root"), RUN_DIR=str(self.tmp / "run"))
+        for k in ("AUTO_LAUNCH_AGY", "AGY_FLAGS", "AGY_LAUNCH_ARGS", "TMUX"):
+            env.pop(k, None)
+        return subprocess.run(["bash", "-c", f"source '{START}'\n{body}"], env=env,
+                              capture_output=True, text=True, timeout=30, check=False)
+
+    MAIN_STUBS = ('cli_version() { echo 2.5.0; }; background_jobs() { :; }; start_ingress_front() { :; }; '
+                  'start_login_link_watcher() { :; }; start_terminal_input() { :; }; '
+                  'start_terminal() { echo "CMD=$2 AGY=$AUTO_LAUNCH_AGY ARGS=$AGY_LAUNCH_ARGS FLAGS=$AGY_FLAGS"; exit 0; }; main')
+
+    def test_session_mode_opens_and_resumes_with_remote_control(self):
+        r = self.run_start({"antigravity_remote_control": "session"}, self.MAIN_STUBS)
+        self.assertIn("AGY=true ARGS=--continue --remote-control FLAGS=--remote-control", r.stdout)
+        self.assertIn("agent-launch", r.stdout)
+
+    def test_off_by_default(self):
+        r = self.run_start({}, self.MAIN_STUBS)
+        self.assertIn("AGY=false ARGS= FLAGS=", r.stdout)
+
+    def test_server_watchdog_starts_daemon_when_inactive(self):
+        body = ('agy_cmd() { shift; echo "AGY $*" >> "$LOG"; [ "$2" = status ] && echo "Daemon status: inactive"; return 0; }; '
+                'sleep() { exit 0; }; agy_rc_server')
+        log = self.tmp / "agy.log"
+        r = self.run_start({"antigravity_instance_name": "Green"}, f'LOG="{log}"; ' + body)
+        self.assertIn("AGY remote-control start --name Green", log.read_text())
+        self.assertIn("running as \"Green\"", r.stdout)
+
+    def test_server_watchdog_leaves_a_running_daemon_alone(self):
+        log = self.tmp / "agy.log"
+        body = ('agy_cmd() { shift; echo "AGY $*" >> "$LOG"; echo "Daemon status: active (background process, PID 1)"; }; '
+                'sleep() { exit 0; }; agy_rc_server')
+        self.run_start({}, f'LOG="{log}"; ' + body)
+        self.assertNotIn("start", log.read_text())
+
+    def test_invalid_instance_name_falls_back(self):
+        log = self.tmp / "agy.log"
+        body = ('agy_cmd() { shift; echo "AGY $*" >> "$LOG"; echo inactive; }; sleep() { exit 0; }; agy_rc_server')
+        r = self.run_start({"antigravity_instance_name": "x; rm -rf /"}, f'LOG="{log}"; ' + body)
+        self.assertIn("--name HomeAssistant", log.read_text())
+        self.assertIn("invalid characters", r.stderr)
+
+
 class TestAgyMenu(unittest.TestCase):
     def run_menu(self, body, agy="true"):
         env = dict(os.environ, AGENT_MENU_NO_MAIN="1", AGY_ENABLED=agy, GEMINI_ENABLED="true")

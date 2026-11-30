@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.14.0] - 2026-11-30
+
+### Added
+- **`antigravity_remote_control`** (`off` | `session` | `server`), like Claude's Remote
+  Control:
+  - `session`: the Antigravity tab always opens and resumes the last conversation with
+    Remote Control on (`agy --continue --remote-control`), so after a restart or update you
+    continue it from the Antigravity dashboard on your phone (antigravity.google.com).
+  - `server`: Antigravity's remote-control daemon, so the dashboard can start new sessions
+    on this box. agy wants systemd for this, which the container does not have; the add-on
+    starts it and a watchdog restarts it when it stops. Tested on a live install.
+- `antigravity_instance_name`: the name shown in the dashboard (default *HomeAssistant*).
+
 ## [0.13.0] - 2026-11-30
 
 ### Added
