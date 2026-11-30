@@ -655,8 +655,12 @@ main() {
   agy_rc=$(opt '.antigravity_remote_control // "off"')
   # session: the Antigravity tab always opens and resumes the last conversation, reachable
   # from the Remote Control dashboard (like auto_launch_claude: continue + Remote Control).
-  export AGY_FLAGS=""; [ "$agy_rc" = session ] && { AGY_FLAGS="--remote-control"; agy_launch=true; }
-  export AGY_LAUNCH_ARGS="$AGY_FLAGS"; [ "$agy_rc" = session ] && AGY_LAUNCH_ARGS="--continue $AGY_FLAGS"
+  # server = session + the daemon: the tab must also resume with Remote Control on, otherwise
+  # the conversation you were in is not reachable after a restart (0.15.2).
+  export AGY_FLAGS="" AGY_LAUNCH_ARGS=""
+  if [ "$agy_rc" = session ] || [ "$agy_rc" = server ]; then
+    AGY_FLAGS="--remote-control"; AGY_LAUNCH_ARGS="--continue --remote-control"; agy_launch=true
+  fi
   [ "$(opt_bool antigravity_enabled true)" = true ] || agy_launch=false
   export AUTO_LAUNCH_CLAUDE="$autolaunch" AUTO_LAUNCH_GEMINI="$gemini_launch" AUTO_LAUNCH_AGY="$agy_launch"
   export GEMINI_ENABLED; GEMINI_ENABLED=$(opt_bool gemini_enabled false)
