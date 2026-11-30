@@ -72,11 +72,11 @@ downloads each one on your own machine when it is switched on (`claude.enabled`,
 installing therefore takes a few minutes; the terminal and the menu work meanwhile.
 
 **On a phone**: sign-in links are long and the terminal cannot paste. Use:
-- **🔑 Inloggen** (yellow, right in the tab bar) or menu option **6**: the link as one
+- **🔑 Sign in** (yellow, right in the tab bar) or menu option **6**: the link as one
   tappable line, then a field for the code that goes to the right agent.
-- **⌨ Invoeren** (top right): a normal text field where long-press → *Paste* works; the
+- **⌨ Input** (top right): a normal text field where long-press → *Paste* works; the
   text is typed into the active tab.
-- **⇅ Toetsen** (top right): Esc, Tab, ⇧Tab, arrows, ⏎, Ctrl+C and Ctrl+O as buttons, to
+- **⇅ Keys** (top right): Esc, Tab, ⇧Tab, arrows, ⏎, Ctrl+C and Ctrl+O as buttons, to
   move through the agents' menus and permission prompts on a phone.
 - The **Home Assistant notification** (bell) with the link stays until you are signed in.
 

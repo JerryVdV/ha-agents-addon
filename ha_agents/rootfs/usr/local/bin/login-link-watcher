@@ -87,18 +87,18 @@ call_service() {
 notify() {
   local name=$1 url=$2 code=${3:-} pane=${4:-} msg action=HA_AGENTS_CODE
   [[ "$pane" =~ ^%([0-9]+)$ ]] && action="HA_AGENTS_CODE_${BASH_REMATCH[1]}"
-  msg=$(printf 'Open de inloglink voor **%s**:\n\n[%s](%s)\n\n' "$name" "Inloggen bij $name" "$url")
-  if [ -n "$code" ]; then msg+="Vul daar deze code in: **$code**"
-  else msg+="Krijg je daarna een code: tik in HA Agents op **🔑** in de tabbalk (of Menu → 6) en plak hem daar, of gebruik **Code invoeren** in de push."; fi
-  msg+=$'\n\nDeze melding blijft staan tot je bent ingelogd.'
-  call_service persistent_notification create "$(jq -nc --arg t "Inloglink: $name" --arg m "$msg" \
+  msg=$(printf 'Open the sign-in link for **%s**:\n\n[%s](%s)\n\n' "$name" "Sign in to $name" "$url")
+  if [ -n "$code" ]; then msg+="Enter this code there: **$code**"
+  else msg+="If you then get a code: tap **🔑** in the HA Agents tab bar (or Menu → 6) and paste it there, or use **Enter code** on the push."; fi
+  msg+=$'\n\nThis notification stays until you are signed in.'
+  call_service persistent_notification create "$(jq -nc --arg t "Sign-in link: $name" --arg m "$msg" \
     --arg id "$NOTIFICATION_ID" '{title: $t, message: $m, notification_id: $id}')"
   if [ -n "$NOTIFY_SERVICE" ]; then
     local domain=${NOTIFY_SERVICE%%.*} service=${NOTIFY_SERVICE#*.}
     call_service "$domain" "$service" "$(jq -nc --arg n "$name" --arg u "$url" --arg a "$action" \
-      --arg c "$code" '{title: ("Inloglink: " + $n), message: ("Tik om in te loggen bij \($n)." + (if $c != "" then " Code: \($c)" else "" end)), data: {url: $u, clickAction: $u, tag: "ha_agents_login_link",
-               actions: [{action: $a, title: "Code invoeren", behavior: "textInput",
-                          textInputButtonTitle: "Naar terminal", textInputPlaceholder: "Plak de code"}]}}')" \
+      --arg c "$code" '{title: ("Sign-in link: " + $n), message: ("Tap to sign in to \($n)." + (if $c != "" then " Code: \($c)" else "" end)), data: {url: $u, clickAction: $u, tag: "ha_agents_login_link",
+               actions: [{action: $a, title: "Enter code", behavior: "textInput",
+                          textInputButtonTitle: "To terminal", textInputPlaceholder: "Paste the code"}]}}')" \
       || echo "[WARN] login links: push via $NOTIFY_SERVICE failed" >&2
   fi
   (umask 077; printf '%s\t%s\t%s\t%s\n' "$name" "$url" "${pane:--}" "$code" > "$CURRENT")

@@ -44,7 +44,7 @@ class TestAgentMenu(unittest.TestCase):
     def test_loop_returns_to_menu_after_an_agent_exits(self):
         # When input ends the menu execs a real login shell, which exits at once here.
         r = self.run_menu("main < <(printf '1x')")
-        self.assertEqual(r.stdout.count("kies een agent"), 3, r.stdout)   # start, after claude, after x
+        self.assertEqual(r.stdout.count("choose an agent"), 3, r.stdout)   # start, after claude, after x
         self.assertIn("CLAUDE", r.stdout)
 
 
@@ -79,7 +79,7 @@ class TestAgentMenu(unittest.TestCase):
 
     def test_menu_text_explains_tabs_in_tmux(self):
         r = self.run_tmux("draw_menu")
-        self.assertIn("tabblad", r.stdout)
+        self.assertIn("own tab", r.stdout)
 
 
 if __name__ == "__main__":

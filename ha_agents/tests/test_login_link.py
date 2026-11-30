@@ -46,7 +46,7 @@ class TestLoginLink(unittest.TestCase):
     def test_status_shows_key_only_when_a_link_waits(self):
         self.assertEqual(self.run_bash(SCRIPT, "status").stdout, "")
         self.pending()
-        self.assertIn("🔑 Inloggen", self.run_bash(SCRIPT, "status").stdout)
+        self.assertIn("🔑 Sign in", self.run_bash(SCRIPT, "status").stdout)
 
     def test_open_tab_without_link_only_shows_a_message(self):
         r = self.run_bash(SCRIPT, "open_tab")
@@ -55,7 +55,7 @@ class TestLoginLink(unittest.TestCase):
         self.pending()
         no_tab = 'tmux() { [ "$1" = select-window ] && return 1; printf "TMUX %s\\n" "$*"; }; '
         r = self.run_bash(SCRIPT, no_tab + "open_tab")
-        self.assertIn("new-window -n inloggen", r.stdout)
+        self.assertIn("new-window -n signin", r.stdout)
         self.assertIn(f"LOGIN_LINK_CURRENT={self.current}", r.stdout)
 
     # ---- the sign-in tab
@@ -63,7 +63,7 @@ class TestLoginLink(unittest.TestCase):
     def test_link_is_one_osc8_hyperlink(self):
         self.pending()
         r = self.run_bash(SCRIPT, "show", stdin="\n")
-        self.assertIn(f"\033]8;;{URL}\033\\▶ Inloggen bij Gemini (Google)\033]8;;\033\\", r.stdout)
+        self.assertIn(f"\033]8;;{URL}\033\\▶ Sign in to Gemini (Google)\033]8;;\033\\", r.stdout)
 
     def test_code_goes_to_the_pane_that_asked(self):
         self.pending()
@@ -81,7 +81,7 @@ class TestLoginLink(unittest.TestCase):
         self.pending(pane="%9")
         r = self.run_bash(SCRIPT, "show", stdin="code\n")
         self.assertNotIn("send-keys", r.stdout)
-        self.assertIn("niet meer open", r.stdout)
+        self.assertIn("no longer open", r.stdout)
 
     def test_device_code_is_shown_without_code_prompt(self):
         self.pending(name="GitHub", code="ABCD-1234")
@@ -96,9 +96,9 @@ class TestLoginLink(unittest.TestCase):
         self.assertIn("6", r.stdout)
         self.pending()
         r = self.run_bash(MENU, "GEMINI_ENABLED=true draw_menu")
-        self.assertIn("wacht op inloggen", r.stdout)
+        self.assertIn("an agent is waiting", r.stdout)
         r = self.run_bash(MENU, "export TMUX=/s,1,0; open_window() { echo OPEN \"$@\"; }; run_choice 6")
-        self.assertIn("OPEN inloggen /usr/local/bin/login-link", r.stdout)
+        self.assertIn("OPEN signin /usr/local/bin/login-link", r.stdout)
 
     # ---- watcher keeps the notification while the agent waits
 

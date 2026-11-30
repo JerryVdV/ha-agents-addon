@@ -199,7 +199,7 @@ class TestAgyMenu(unittest.TestCase):
 
     def test_not_yet_downloaded(self):
         r = self.run_menu("PATH=/nonexistent; run_choice 7")
-        self.assertIn("nog gedownload", r.stdout)
+        self.assertIn("still downloading", r.stdout)
 
 
 if __name__ == "__main__":

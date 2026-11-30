@@ -4,11 +4,11 @@
 #
 # Why: sign-in links are long, wrap over many rows and xterm.js only detects links within
 # one row, so they cannot be tapped in the terminal. Printed as an OSC 8 hyperlink the
-# whole "Inloggen bij ..." line is the link (tmux passes OSC 8 through, see .tmux.conf).
+# whole "Sign in to ..." line is the link (tmux passes OSC 8 through, see .tmux.conf).
 #
 #   login-link            show the link (+ code prompt); used by Menu -> 6 and the 🔑 tab
 #   login-link --status   one word for the tab bar: the key text when a link waits, else ""
-#   login-link --open     from the tab bar: open a "inloggen" tab with this, or say there
+#   login-link --open     from the tab bar: open a "signin" tab with this, or say there
 #                         is no link (run by tmux on a tap on the key)
 # The pending link is written by login-link-watcher.
 set -u
@@ -26,13 +26,13 @@ clean_code() {
 
 pending() { [ -s "$CURRENT" ]; }
 
-status() { pending && printf '#[bg=#f9e2af,fg=#1e1e2e,bold] 🔑 Inloggen #[default] '; }
+status() { pending && printf '#[bg=#f9e2af,fg=#1e1e2e,bold] 🔑 Sign in #[default] '; }
 
 open_tab() {
-  if ! pending; then tmux display-message "Er wacht geen agent op inloggen."; return 0; fi
+  if ! pending; then tmux display-message "No agent is waiting for a sign-in."; return 0; fi
   local self; self=$(readlink -f "$0")
-  tmux select-window -t ':=inloggen' 2>/dev/null \
-    || tmux new-window -n inloggen -e "LOGIN_LINK_CURRENT=$CURRENT" \
+  tmux select-window -t ':=signin' 2>/dev/null \
+    || tmux new-window -n signin -e "LOGIN_LINK_CURRENT=$CURRENT" \
          "bash $(printf '%q' "$self"); tmux select-window -t :=menu 2>/dev/null || tmux last-window"
 }
 
@@ -42,29 +42,29 @@ hyperlink() { printf '\033]8;;%s\033\\%s\033]8;;\033\\' "$1" "$2"; }
 show() {
   local name url pane code reply target
   if ! pending; then
-    printf '\n  Er wacht op dit moment geen agent op inloggen.\n'
-    printf '  Start een agent (Menu) - vraagt die om in te loggen, dan verschijnt hier de link.\n\n'
-    read -rsn1 -p '  Druk op een toets om terug te gaan.' _ 2>/dev/null; echo; return 0
+    printf '\n  No agent is waiting for a sign-in right now.\n'
+    printf '  Start an agent (Menu); when it asks you to sign in, the link appears here.\n\n'
+    read -rsn1 -p '  Press a key to go back.' _ 2>/dev/null; echo; return 0
   fi
   IFS=$'\t' read -r name url pane code < "$CURRENT"
-  printf '\n  \033[1m%s\033[0m wil dat je inlogt.\n\n  1. Tik op de link:\n\n     ' "$name"
-  printf '\033[1;4;36m'; hyperlink "$url" "▶ Inloggen bij $name"; printf '\033[0m\n\n'
+  printf '\n  \033[1m%s\033[0m wants you to sign in.\n\n  1. Tap the link:\n\n     ' "$name"
+  printf '\033[1;4;36m'; hyperlink "$url" "▶ Sign in to $name"; printf '\033[0m\n\n'
   if [ -n "$code" ]; then
-    printf '  2. Vul daar deze code in: \033[1m%s\033[0m\n\n' "$code"
-    read -rsn1 -p '  Druk op een toets als je klaar bent.' _ 2>/dev/null; echo; return 0
+    printf '  2. Enter this code there: \033[1m%s\033[0m\n\n' "$code"
+    read -rsn1 -p '  Press a key when you are done.' _ 2>/dev/null; echo; return 0
   fi
-  printf '  2. Je krijgt een code. Plak of typ hem hieronder en druk op Enter.\n'
-  printf '     (Leeg laten en Enter = terug zonder code.)\n\n'
+  printf '  2. You get a code. Paste or type it below and press Enter.\n'
+  printf '     (Leave empty and press Enter = back without a code.)\n\n'
   IFS= read -r -p '  Code: ' reply || return 0
   reply=$(clean_code "$reply")
-  [ -n "$reply" ] || { echo "  Geen code ingevoerd."; return 0; }
+  [ -n "$reply" ] || { echo "  No code entered."; return 0; }
   target="$pane"
   if ! [[ "$target" =~ ^%[0-9]+$ ]] || ! tmux display -p -t "$target" '#{pane_id}' > /dev/null 2>&1; then
-    printf '\n  Het tabblad van %s is niet meer open; start het opnieuw vanuit het menu.\n' "$name"
-    read -rsn1 -p '  Druk op een toets.' _ 2>/dev/null; echo; return 1
+    printf '\n  The %s tab is no longer open; start it again from the menu.\n' "$name"
+    read -rsn1 -p '  Press a key.' _ 2>/dev/null; echo; return 1
   fi
   tmux send-keys -t "$target" -l -- "$reply" && tmux send-keys -t "$target" Enter
-  printf '\n  Code doorgegeven aan %s. Je gaat nu naar dat tabblad.\n' "$name"
+  printf '\n  Code passed to %s. Taking you to that tab.\n' "$name"
   sleep 1
   tmux select-window -t "$target" 2>/dev/null || true
 }
