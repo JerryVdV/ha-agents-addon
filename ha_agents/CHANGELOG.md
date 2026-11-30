@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.16.2] - 2026-11-30
+
+### Fixed
+- **Codex "local database appears to be damaged" / "unable to open database file"**: SQLite
+  prefers `/var/tmp` for temp files and the AppArmor profile did not allow it. The add-on
+  sets `SQLITE_TMPDIR=/tmp` and the profile now allows `/var/tmp`. Reproduced and verified
+  on a device.
+
 ## [0.16.1] - 2026-11-30
 
 ### Fixed
