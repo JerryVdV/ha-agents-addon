@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.3] - 2026-11-30
+
+### Changed
+- **Own icon** instead of the Claude logo inherited from the fork: a house (Home Assistant)
+  with a terminal prompt and three dots for the agents, in the terminal's colours. Drawn by
+  `tools/make_icon.py` (no image libraries needed). Sidebar icon `mdi:robot-outline`.
+
 ## [0.15.2] - 2026-11-30
 
 ### Fixed
