@@ -73,3 +73,10 @@ jobs:
             sh -c 'apk add --no-cache -q bash curl jq coreutils && \
                    echo "platform: $(bash /w/agy-install --platform)" && \
                    bash /w/agy-install --dir /tmp/agy && /tmp/agy/bin/agy --version'
+      - name: Install and run codex in the add-on's base image
+        run: |
+          docker run --rm -v "$PWD/ha_agents/rootfs/usr/local/bin:/w:ro" \
+            ghcr.io/home-assistant/${{ matrix.arch }}-base-python:3.13-alpine3.21 \
+            sh -c 'apk add --no-cache -q bash curl jq coreutils && \
+                   echo "platform: $(bash /w/codex-install --platform)" && \
+                   bash /w/codex-install --dir /tmp/codex && /tmp/codex/bin/codex --version'

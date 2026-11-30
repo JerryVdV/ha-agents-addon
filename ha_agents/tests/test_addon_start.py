@@ -178,10 +178,11 @@ class TestAddonStart(unittest.TestCase):
         self.assertEqual(st["security"]["auth"]["selectedType"], "oauth-personal")
         self.assertEqual(st["model"]["name"], "user-choice")
 
-    def test_gemini_api_key_only_in_environment(self):
+    def test_gemini_api_key_is_not_exported_to_the_whole_terminal(self):
+        # agent-run gives the key to Gemini only (tests/test_agent_run.py)
         self.options({"gemini_auth": "api_key", "gemini_api_key": "AIza-test-key"})
-        r = self.run_bash('gemini_env; echo "KEY=$GEMINI_API_KEY NB=$NO_BROWSER"')
-        self.assertIn("KEY=AIza-test-key NB=true", r.stdout)
+        r = self.run_bash('unset GEMINI_API_KEY; gemini_env; echo "KEY=${GEMINI_API_KEY:-none} NB=$NO_BROWSER"')
+        self.assertIn("KEY=none NB=true", r.stdout)
         self.options({"gemini_auth": "api_key"})
         r = self.run_bash('gemini_env; echo "KEY=${GEMINI_API_KEY:-none}"')
         self.assertIn("KEY=none", r.stdout)

@@ -7,7 +7,7 @@ from testlib import BIN_DIR
 
 MENU = BIN_DIR / "agent-menu"
 STUBS = ('clear() { :; }; claude() { echo "CLAUDE $*"; }; gemini() { echo "GEMINI $*"; }; '
-         'bash() { echo "SHELL $*"; }; ')
+         'bash() { echo "SHELL $*"; }; agent-run() { "$@"; }; ')
 
 
 class TestAgentMenu(unittest.TestCase):

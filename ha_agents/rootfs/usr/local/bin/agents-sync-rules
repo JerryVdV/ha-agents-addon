@@ -1,5 +1,5 @@
 #!/bin/bash
-# agents-sync-rules - regenerate Gemini's ~/.gemini/AGENTS.md from /data/agents/AGENTS.md
-# and AGENTS.user.md after you edited your rules (Claude reads them live).
+# agents-sync-rules - regenerate Gemini's ~/.gemini/AGENTS.md and Codex's ~/.codex/AGENTS.md
+# from /data/agents/AGENTS.md and AGENTS.user.md after you edited your rules (Claude reads live).
 ADDON_START_NO_MAIN=1 source /usr/local/bin/addon-start || exit 1
-sync_agent_rules && echo "Gemini's rules updated ($GEMINI_DIR/AGENTS.md). In a running Gemini session: /memory refresh"
+sync_agent_rules && echo "Rules updated ($GEMINI_DIR/AGENTS.md and $CODEX_DIR/AGENTS.md). In a running Gemini session: /memory refresh"

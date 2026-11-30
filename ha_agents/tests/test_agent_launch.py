@@ -15,7 +15,7 @@ class TestAgentLaunch(unittest.TestCase):
                   "AUTO_LAUNCH_ARGS", "START_MENU", "CLAUDE_FLAGS", "AGY_LAUNCH_ARGS", "AGY_FLAGS"):
             env.pop(k, None)   # the add-on's own environment sets these
         stubs = ('tmux() { [ "$1" = list-windows ] && { printf "%s\\n" ${HAVE:-}; return 0; }; echo "TMUX $*"; }; '
-                 'claude() { echo "CLAUDE $*"; }; agy() { echo AGY; }; gemini() { echo GEMINI; }; '
+                 'claude() { echo "CLAUDE $*"; }; agy() { echo AGY; }; gemini() { echo GEMINI; }; agent-run() { "$@"; }; '
                  'exec() { echo "EXEC $*"; exit 0; }; clear() { :; }; ')
         return subprocess.run(["/bin/bash", "-c", f"source '{LAUNCH}'\n{stubs}{body}"], env=env,
                               capture_output=True, text=True, timeout=30, check=False)

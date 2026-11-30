@@ -31,6 +31,7 @@ ADDON_AGENTS_MD="${ADDON_AGENTS_MD:-/usr/share/ha-agents/AGENTS.addon.md}"
 CLAUDE_DIR="$DATA_DIR/claude"
 GEMINI_DIR="$DATA_DIR/gemini"
 AGY_DIR="$DATA_DIR/agy"          # Antigravity CLI binary (downloaded at runtime, self-updating)
+CODEX_DIR="$DATA_DIR/codex"      # Codex CLI binary + config/sessions (downloaded at runtime)
 AGENTS_DIR="$DATA_DIR/agents"
 NPM_CLI="$DATA_DIR/npm-cli"        # runtime updates of the agent CLIs (shadow the baked ones)
 NPM_EXTRA="$DATA_DIR/npm-extra"    # user's extra_npm_packages (end of PATH)
@@ -77,8 +78,8 @@ ensure_json_object() {
 # The options page groups the options in sections (terminal, claude, antigravity, gemini,
 # sign_in, advanced). The rest of this script and stdin-runner use the flat names they always
 # had, so the sectioned options.json is flattened once at start (a flat file is used as is).
-OPTIONS_SECTIONS_JQ='has("terminal") or has("claude") or has("antigravity") or has("gemini") or has("sign_in") or has("advanced")'
-OPTIONS_FLATTEN_JQ='{start_menu: .terminal.start_menu, terminal_font_size: .terminal.font_size, terminal_theme: .terminal.theme, working_directory: .terminal.working_directory, session_persistence: .terminal.session_persistence, claude_enabled: .claude.enabled, auto_launch_claude: .claude.auto_launch, claude_update_channel: .claude.update_channel, auto_update_claude: .claude.auto_update, enable_remote_control: .claude.remote_control, remote_control_server: .claude.remote_control_server, remote_control_permission_mode: .claude.remote_control_permission_mode, remote_control_session_prefix: .claude.remote_control_session_prefix, antigravity_enabled: .antigravity.enabled, auto_launch_antigravity: .antigravity.auto_launch, antigravity_remote_control: .antigravity.remote_control, antigravity_instance_name: .antigravity.instance_name, gemini_enabled: .gemini.enabled, gemini_auth: .gemini.auth, gemini_api_key: .gemini.api_key, gemini_model: .gemini.model, gemini_approval_mode: .gemini.approval_mode, auto_update_gemini: .gemini.auto_update, auto_launch_gemini: .gemini.auto_launch, login_link_notify: .sign_in.notify_in_ha, login_notify_service: .sign_in.push_to, terminal_input: .sign_in.terminal_input, enable_mcp: .advanced.enable_mcp, enable_playwright_mcp: .advanced.enable_playwright_mcp, playwright_cdp_host: .advanced.playwright_cdp_host, extra_npm_packages: .advanced.extra_npm_packages, task_runner_enabled: .advanced.task_runner_enabled, default_task_model: .advanced.default_task_model, default_task_allowed_tools: .advanced.default_task_allowed_tools, task_max_runtime_minutes: .advanced.task_max_runtime_minutes} | with_entries(select(.value != null))'
+OPTIONS_SECTIONS_JQ='has("terminal") or has("claude") or has("antigravity") or has("gemini") or has("codex") or has("local") or has("sign_in") or has("advanced")'
+OPTIONS_FLATTEN_JQ='{start_menu: .terminal.start_menu, terminal_font_size: .terminal.font_size, terminal_theme: .terminal.theme, working_directory: .terminal.working_directory, session_persistence: .terminal.session_persistence, claude_enabled: .claude.enabled, auto_launch_claude: .claude.auto_launch, claude_update_channel: .claude.update_channel, auto_update_claude: .claude.auto_update, enable_remote_control: .claude.remote_control, remote_control_server: .claude.remote_control_server, remote_control_permission_mode: .claude.remote_control_permission_mode, remote_control_session_prefix: .claude.remote_control_session_prefix, antigravity_enabled: .antigravity.enabled, auto_launch_antigravity: .antigravity.auto_launch, antigravity_remote_control: .antigravity.remote_control, antigravity_instance_name: .antigravity.instance_name, gemini_enabled: .gemini.enabled, gemini_auth: .gemini.auth, gemini_api_key: .gemini.api_key, gemini_model: .gemini.model, gemini_approval_mode: .gemini.approval_mode, auto_update_gemini: .gemini.auto_update, auto_launch_gemini: .gemini.auto_launch, codex_enabled: .codex.enabled, codex_auth: .codex.auth, codex_api_key: .codex.api_key, codex_model: .codex.model, auto_update_codex: .codex.auto_update, auto_launch_codex: .codex.auto_launch, local_enabled: .local.enabled, local_provider: .local.provider, local_base_url: .local.base_url, local_model: .local.model, local_api_key: .local.api_key, auto_launch_local: .local.auto_launch, login_link_notify: .sign_in.notify_in_ha, login_notify_service: .sign_in.push_to, terminal_input: .sign_in.terminal_input, enable_mcp: .advanced.enable_mcp, enable_playwright_mcp: .advanced.enable_playwright_mcp, playwright_cdp_host: .advanced.playwright_cdp_host, extra_npm_packages: .advanced.extra_npm_packages, task_runner_enabled: .advanced.task_runner_enabled, default_task_model: .advanced.default_task_model, default_task_allowed_tools: .advanced.default_task_allowed_tools, task_max_runtime_minutes: .advanced.task_max_runtime_minutes} | with_entries(select(.value != null))'
 OPTIONS_OLD_KEYS_JQ='has("start_menu") or has("terminal_font_size") or has("terminal_theme") or has("working_directory") or has("session_persistence") or has("claude_enabled") or has("auto_launch_claude") or has("claude_update_channel") or has("auto_update_claude") or has("enable_remote_control") or has("remote_control_server") or has("remote_control_permission_mode") or has("remote_control_session_prefix") or has("antigravity_enabled") or has("auto_launch_antigravity") or has("antigravity_remote_control") or has("antigravity_instance_name") or has("gemini_enabled") or has("gemini_auth") or has("gemini_api_key") or has("gemini_model") or has("gemini_approval_mode") or has("auto_update_gemini") or has("auto_launch_gemini") or has("login_link_notify") or has("login_notify_service") or has("terminal_input") or has("enable_mcp") or has("enable_playwright_mcp") or has("playwright_cdp_host") or has("extra_npm_packages") or has("task_runner_enabled") or has("default_task_model") or has("default_task_allowed_tools") or has("task_max_runtime_minutes")'
 OPTIONS_NEST_JQ='(if $cur | has("start_menu") then .terminal.start_menu = $cur.start_menu else . end) | (if $cur | has("terminal_font_size") then .terminal.font_size = $cur.terminal_font_size else . end) | (if $cur | has("terminal_theme") then .terminal.theme = $cur.terminal_theme else . end) | (if $cur | has("working_directory") then .terminal.working_directory = $cur.working_directory else . end) | (if $cur | has("session_persistence") then .terminal.session_persistence = $cur.session_persistence else . end) | (if $cur | has("claude_enabled") then .claude.enabled = $cur.claude_enabled else . end) | (if $cur | has("auto_launch_claude") then .claude.auto_launch = $cur.auto_launch_claude else . end) | (if $cur | has("claude_update_channel") then .claude.update_channel = $cur.claude_update_channel else . end) | (if $cur | has("auto_update_claude") then .claude.auto_update = $cur.auto_update_claude else . end) | (if $cur | has("enable_remote_control") then .claude.remote_control = $cur.enable_remote_control else . end) | (if $cur | has("remote_control_server") then .claude.remote_control_server = $cur.remote_control_server else . end) | (if $cur | has("remote_control_permission_mode") then .claude.remote_control_permission_mode = $cur.remote_control_permission_mode else . end) | (if $cur | has("remote_control_session_prefix") then .claude.remote_control_session_prefix = $cur.remote_control_session_prefix else . end) | (if $cur | has("antigravity_enabled") then .antigravity.enabled = $cur.antigravity_enabled else . end) | (if $cur | has("auto_launch_antigravity") then .antigravity.auto_launch = $cur.auto_launch_antigravity else . end) | (if $cur | has("antigravity_remote_control") then .antigravity.remote_control = $cur.antigravity_remote_control else . end) | (if $cur | has("antigravity_instance_name") then .antigravity.instance_name = $cur.antigravity_instance_name else . end) | (if $cur | has("gemini_enabled") then .gemini.enabled = $cur.gemini_enabled else . end) | (if $cur | has("gemini_auth") then .gemini.auth = $cur.gemini_auth else . end) | (if $cur | has("gemini_api_key") then .gemini.api_key = $cur.gemini_api_key else . end) | (if $cur | has("gemini_model") then .gemini.model = $cur.gemini_model else . end) | (if $cur | has("gemini_approval_mode") then .gemini.approval_mode = $cur.gemini_approval_mode else . end) | (if $cur | has("auto_update_gemini") then .gemini.auto_update = $cur.auto_update_gemini else . end) | (if $cur | has("auto_launch_gemini") then .gemini.auto_launch = $cur.auto_launch_gemini else . end) | (if $cur | has("login_link_notify") then .sign_in.notify_in_ha = $cur.login_link_notify else . end) | (if $cur | has("login_notify_service") then .sign_in.push_to = $cur.login_notify_service else . end) | (if $cur | has("terminal_input") then .sign_in.terminal_input = $cur.terminal_input else . end) | (if $cur | has("enable_mcp") then .advanced.enable_mcp = $cur.enable_mcp else . end) | (if $cur | has("enable_playwright_mcp") then .advanced.enable_playwright_mcp = $cur.enable_playwright_mcp else . end) | (if $cur | has("playwright_cdp_host") then .advanced.playwright_cdp_host = $cur.playwright_cdp_host else . end) | (if $cur | has("extra_npm_packages") then .advanced.extra_npm_packages = $cur.extra_npm_packages else . end) | (if $cur | has("task_runner_enabled") then .advanced.task_runner_enabled = $cur.task_runner_enabled else . end) | (if $cur | has("default_task_model") then .advanced.default_task_model = $cur.default_task_model else . end) | (if $cur | has("default_task_allowed_tools") then .advanced.default_task_allowed_tools = $cur.default_task_allowed_tools else . end) | (if $cur | has("task_max_runtime_minutes") then .advanced.task_max_runtime_minutes = $cur.task_max_runtime_minutes else . end)'
 
@@ -117,6 +118,7 @@ prepare_options() {
   (umask 077; flatten_options "$raw" > "$flat.tmp") && mv -f "$flat.tmp" "$flat" || return 1
   OPTIONS_FILE=$flat
   export STDIN_RUNNER_OPTIONS=$flat
+  export HA_AGENTS_OPTIONS=$flat    # agent-run reads an agent's own API key from here
 }
 
 # ---------------------------------------------------------------- persistence (S03)
@@ -142,14 +144,15 @@ link() {
 }
 
 setup_persistence() {
-  mkdir -p "$CLAUDE_DIR/config" "$GEMINI_DIR" "$AGY_DIR/bin" "$DATA_DIR/gh" "$NPM_CLI" "$NPM_EXTRA" "$RUN_DIR"
-  chmod 700 "$DATA_DIR" "$CLAUDE_DIR" "$GEMINI_DIR" "$DATA_DIR/gh" "$RUN_DIR" 2>/dev/null || true
+  mkdir -p "$CLAUDE_DIR/config" "$GEMINI_DIR" "$AGY_DIR/bin" "$CODEX_DIR/bin" "$DATA_DIR/gh" "$NPM_CLI" "$NPM_EXTRA" "$RUN_DIR"
+  chmod 700 "$DATA_DIR" "$CLAUDE_DIR" "$GEMINI_DIR" "$CODEX_DIR" "$DATA_DIR/gh" "$RUN_DIR" 2>/dev/null || true
   [ -e "$CLAUDE_JSON" ] || (umask 077; echo '{}' > "$CLAUDE_JSON")
   link "$CLAUDE_DIR" "$HOME_DIR/.claude"
   link "$CLAUDE_DIR/config" "$HOME_DIR/.config/claude-code"
   link "$CLAUDE_JSON" "$HOME_DIR/.claude.json"
   link "$DATA_DIR/gh" "$HOME_DIR/.config/gh"
   link "$GEMINI_DIR" "$HOME_DIR/.gemini"
+  link "$CODEX_DIR" "$HOME_DIR/.codex"
   # Antigravity keeps its sign-in token in ~/.gemini (above) but also a small credential-scope
   # marker in ~/.config/antigravity, which would otherwise be lost with every new container.
   mkdir -p "$GEMINI_DIR/antigravity-config" && chmod 700 "$GEMINI_DIR/antigravity-config"
@@ -186,8 +189,8 @@ setup_agent_rules() {
 }
 
 sync_agent_rules() {
-  mkdir -p "$GEMINI_DIR"
-  local out="$GEMINI_DIR/AGENTS.md" tmp
+  mkdir -p "$GEMINI_DIR" "$CODEX_DIR"
+  local out="$GEMINI_DIR/AGENTS.md" codex_out="$CODEX_DIR/AGENTS.md" tmp ctmp
   tmp=$(mktemp "$out.XXXXXX") || return 1
   {
     echo "<!-- Generated by HA Agents from /data/agents/AGENTS.md and AGENTS.user.md."
@@ -198,7 +201,9 @@ sync_agent_rules() {
     echo "# Owner's rules (AGENTS.user.md)"
     echo
     cat "$AGENTS_DIR/AGENTS.user.md" 2>/dev/null
-  } > "$tmp" && mv -f "$tmp" "$out"
+  } > "$tmp" || { rm -f "$tmp"; return 1; }
+  ctmp=$(mktemp "$codex_out.XXXXXX") && cp "$tmp" "$ctmp" && mv -f "$ctmp" "$codex_out" || rm -f "${ctmp:-}"
+  mv -f "$tmp" "$out"
 }
 
 # ---------------------------------------------------------------- Claude configuration
@@ -265,10 +270,9 @@ configure_gemini() {
 
 gemini_env() {
   export NO_BROWSER=true   # headless: print the sign-in URL instead of opening a browser
-  if [ "$(opt '.gemini_auth // "google"')" = api_key ]; then
-    local key; key=$(opt '.gemini_api_key // ""')
-    if [ -n "$key" ]; then export GEMINI_API_KEY="$key"
-    else warn "gemini_auth is api_key but gemini_api_key is empty; set it in the add-on options"; fi
+  # The key itself is given to Gemini by agent-run, not exported here (see agent-run).
+  if [ "$(opt '.gemini_auth // "google"')" = api_key ] && [ -z "$(opt '.gemini_api_key // ""')" ]; then
+    warn "gemini_auth is api_key but gemini_api_key is empty; set it in the add-on options"
   fi
 }
 
@@ -290,6 +294,183 @@ configure_antigravity() {
     .mcpServers = ((.mcpServers // {})
       | if $mcp then .homeassistant = {command: "hass-mcp", args: [], env: {}} else del(.homeassistant) end)' || return 1
   log "Antigravity CLI configured (MCP: $mcp)"
+}
+
+# ---------------------------------------------------------------- Codex CLI & Local LLM (T36-T37)
+
+# toml_escape: a value for a TOML basic string. All control characters are dropped (a newline
+# would break out of the string, any other one makes the file invalid), then \ and " escaped.
+toml_escape() {
+  local s
+  s=$(printf '%s' "$1" | LC_ALL=C tr -d '\000-\037\177')
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  printf '%s' "$s"
+}
+
+# valid_local_url: input check for local.base_url, not a security boundary (only an HA admin
+# can set it, and Codex sends prompts there, never the Supervisor token). It catches typos
+# and two foot-guns: credentials in the URL (they would be written to config.toml - use
+# local.api_key) and the Supervisor itself, which is not a model server.
+valid_local_url() {
+  local u=$1 host
+  [[ "$u" =~ ^https?://[][A-Za-z0-9._:/-]+$ ]] || return 1     # no "@": no user:password
+  host=${u#*://}; host=${host%%/*}; host=${host,,}
+  case "$host" in \[*\]*) host=${host%%]*}"]" ;; *) host=${host%%:*} ;; esac
+  host=${host%.}
+  case "$host" in ""|supervisor|hassio|172.30.32.2|169.254.169.254) return 1 ;; esac
+  return 0
+}
+
+# Warnings only: the keys themselves are given to Codex by agent-run, not exported here, so
+# the other agents do not find them in their environment.
+codex_env() {
+  if [ "$(opt_bool codex_enabled false)" = true ] && [ "$(opt '.codex_auth // "chatgpt"')" = api_key ] \
+     && [ -z "$(opt '.codex_api_key // ""')" ]; then
+    warn "codex_auth is api_key but codex_api_key is empty; set it in the add-on options"
+  fi
+}
+
+# codex_user_config <file>: the owner's part of config.toml = everything outside our marker
+# blocks, without leading/trailing blank lines (so the file does not grow on every start).
+# A START marker without its END is not trusted: nothing is dropped, only marker lines are
+# removed, and the caller keeps a backup. Exit 3 = markers were unbalanced.
+codex_user_config() {
+  awk '
+    function is_start(l) { return l == "# >>> HA-AGENTS TOP START >>>" || l == "# >>> HA-AGENTS MANAGED START >>>" }
+    function is_end(l)   { return l == "# <<< HA-AGENTS TOP END <<<" || l == "# <<< HA-AGENTS MANAGED END <<<" }
+    { line[NR] = $0 }
+    END {
+      open = 0; bad = 0
+      for (i = 1; i <= NR; i++) {
+        if (is_start(line[i])) { if (open) bad = 1; open = 1 }
+        else if (is_end(line[i])) { if (!open) bad = 1; open = 0 }
+      }
+      if (open) bad = 1
+      n = 0; skip = 0
+      for (i = 1; i <= NR; i++) {
+        if (is_start(line[i])) { if (!bad) skip = 1; continue }
+        if (is_end(line[i]))   { skip = 0; continue }
+        if (!skip) out[++n] = line[i]
+      }
+      first = 1; while (first <= n && out[first] ~ /^[ \t]*$/) first++
+      last = n;  while (last >= first && out[last] ~ /^[ \t]*$/) last--
+      for (i = first; i <= last; i++) print out[i]
+      exit bad ? 3 : 0
+    }' "$1"
+}
+
+# codex_user_has <file> key <name> | table <name>: did the owner set this themselves? Then
+# ours is left out - a second copy would be a duplicate key/table and Codex refuses the file.
+codex_user_has() {
+  case "$2" in
+    key)   awk -v k="$3" '/^[ \t]*\[/ { exit } $0 ~ "^[ \t]*" k "[ \t]*=" { f = 1; exit } END { exit f ? 0 : 1 }' "$1" ;;
+    table) grep -qE "^[[:space:]]*\[$(printf '%s' "$3" | sed 's/\./\\./g')\][[:space:]]*(#.*)?$" "$1" ;;
+  esac
+}
+
+# Manages HA Agents blocks inside ~/.codex/config.toml (= /data/codex/config.toml) without
+# touching the owner's own settings outside the markers. Secrets are never written to disk;
+# MCP servers inherit HA_URL/HA_TOKEN and local providers read LOCAL_LLM_API_KEY from env.
+configure_codex() {
+  mkdir -p "$CODEX_DIR"
+  local f="$CODEX_DIR/config.toml" tmp user_tmp rc=0
+  local mcp pw cmodel lenabled lprovider lurl lmodel lkey lname
+  mcp=$(opt_bool enable_mcp true); pw=$(opt_bool enable_playwright_mcp false)
+  cmodel=$(opt '.codex_model // ""')
+  lenabled=$(opt_bool local_enabled false)
+  lprovider=$(opt '.local_provider // "lmstudio"')
+  lurl=$(opt '.local_base_url // ""')
+  lmodel=$(opt '.local_model // ""')
+  lkey=$(opt '.local_api_key // ""')
+  case "$lprovider" in
+    ollama) lname="Ollama" ;;
+    lmstudio) lname="LM Studio" ;;
+    *) lname="Local LLM" ;;
+  esac
+
+  tmp=$(mktemp "$f.XXXXXX") || return 1            # mktemp: mode 600
+  user_tmp=$(mktemp "$f.user.XXXXXX") || { rm -f "$tmp"; return 1; }
+  if [ -f "$f" ]; then
+    codex_user_config "$f" > "$user_tmp" || rc=$?
+    if [ "$rc" = 3 ]; then
+      local bad; bad="$f.markers.$(date +%Y%m%d%H%M%S)"
+      cp -p "$f" "$bad" && warn "config.toml had a damaged HA-AGENTS block; kept all your lines, backup in $bad"
+    elif [ "$rc" != 0 ]; then
+      rm -f "$tmp" "$user_tmp"; return 1
+    fi
+  fi
+
+  # skip <kind> <name> <what>: true when the owner defined it themselves. Logs to stderr:
+  # it is called inside the block whose stdout is the new config.toml.
+  skip() { codex_user_has "$user_tmp" "$1" "$2" && { log "Codex: your own $3 in config.toml is kept; the add-on's is left out" >&2; return 0; }; return 1; }
+
+  {
+    if [ -n "$cmodel" ] && ! skip key model "model"; then
+      echo "# >>> HA-AGENTS TOP START >>>"
+      printf 'model = "%s"\n' "$(toml_escape "$cmodel")"
+      echo "# <<< HA-AGENTS TOP END <<<"
+      echo
+    fi
+    if [ -s "$user_tmp" ]; then cat "$user_tmp"; echo; fi
+    echo "# >>> HA-AGENTS MANAGED START >>>"
+    if [ "$mcp" = true ] && ! skip table mcp_servers.homeassistant "[mcp_servers.homeassistant]"; then
+      echo "[mcp_servers.homeassistant]"
+      echo 'command = "hass-mcp"'
+      echo "args = []"
+      echo 'env_vars = ["HA_URL", "HA_TOKEN"]'
+      echo
+    fi
+    if [ "$pw" = true ] && ! skip table mcp_servers.playwright "[mcp_servers.playwright]"; then
+      echo "[mcp_servers.playwright]"
+      echo 'command = "/usr/local/bin/playwright-mcp-launch"'
+      echo "args = []"
+      echo 'env_vars = ["PLAYWRIGHT_CDP_HOST"]'
+      echo
+    fi
+    if [ "$lenabled" = true ]; then
+      if [ -n "$lurl" ] && valid_local_url "$lurl"; then
+        if [ -n "$lkey" ] && [[ "$lurl" == http://* ]]; then
+          warn "local.api_key is set with a non-TLS http:// base_url ($lurl); only use plain HTTP on a trusted LAN"
+        fi
+        if ! skip table model_providers.local "[model_providers.local]"; then
+          echo "[model_providers.local]"
+          printf 'name = "%s"\n' "$(toml_escape "$lname")"
+          printf 'base_url = "%s"\n' "$(toml_escape "$lurl")"
+          echo 'wire_api = "responses"'
+          [ -n "$lkey" ] && echo 'env_key = "LOCAL_LLM_API_KEY"'
+          echo
+        fi
+        if ! skip table profiles.local "[profiles.local]"; then
+          echo "[profiles.local]"
+          echo 'model_provider = "local"'
+          [ -n "$lmodel" ] && printf 'model = "%s"\n' "$(toml_escape "$lmodel")"
+          # A small local model runs here as root with Home Assistant access: it asks
+          # before every command that is not a known read-only one.
+          echo 'approval_policy = "untrusted"'
+          echo
+        fi
+      elif [ -n "$lurl" ]; then
+        warn "local.base_url '$lurl' is not usable (http(s) URL without user:password, not the Supervisor); skipping local profile"
+      else
+        warn "local.enabled is true but local.base_url is empty; set the LM Studio / Ollama URL in the add-on options"
+      fi
+    fi
+    echo "# <<< HA-AGENTS MANAGED END <<<"
+  } > "$tmp" && mv -f "$tmp" "$f" || { rm -f "$tmp" "$user_tmp"; unset -f skip; return 1; }
+  rm -f "$user_tmp"; unset -f skip
+  log "Codex CLI configured (MCP: $mcp${cmodel:+, model: $cmodel}, local: $lenabled)"
+}
+
+install_codex() {
+  local -a args=(--dir "$CODEX_DIR")
+  [ "$(opt_bool auto_update_codex true)" = true ] && args+=(--update)
+  CODEX_DIR="$CODEX_DIR" /usr/local/bin/codex-install "${args[@]}"
+}
+
+remove_codex() {
+  [ -e "$CODEX_DIR/bin/codex" ] || return 0
+  rm -f "$CODEX_DIR/bin/codex" && log "Codex CLI removed (codex and local disabled); sign-in and settings kept"
 }
 
 # ---------------------------------------------------------------- CLI versions and updates (S04)
@@ -501,6 +682,11 @@ background_jobs() {
     else
       step "antigravity removal" remove_antigravity
     fi
+    if [ "$(opt_bool codex_enabled false)" = true ] || [ "$(opt_bool local_enabled false)" = true ]; then
+      step "codex install" install_codex
+    else
+      step "codex removal" remove_codex
+    fi
     step "extra npm packages" install_extra_npm
   ) &
 }
@@ -526,8 +712,8 @@ working_dir() {
 # The first tmux window gets a fixed name (menu/claude/shell): the tab bar shows window
 # names and agent-menu finds windows by name.
 shell_command() {
-  local persist=$1 claude=$2 wd=$3 gemini=${4:-false} menu=${5:-false} agy=${6:-false} first="bash --login" name=shell
-  if [ "$claude" != off ] || [ "$gemini" = true ] || [ "$agy" = true ]; then
+  local persist=$1 claude=$2 wd=$3 gemini=${4:-false} menu=${5:-false} agy=${6:-false} codex=${7:-false} local_llm=${8:-false} first="bash --login" name=shell
+  if [ "$claude" != off ] || [ "$gemini" = true ] || [ "$agy" = true ] || [ "$codex" = true ] || [ "$local_llm" = true ]; then
     first=/usr/local/bin/agent-launch
     if [ "$claude" != off ]; then name=claude; elif [ "$menu" = true ]; then name=menu; else name=shell; fi
   elif [ "$menu" = true ]; then first=/usr/local/bin/agent-menu; name=menu; fi
@@ -611,7 +797,7 @@ main() {
   # Updates are handled here (into /data/npm-cli); Claude's own updater would write to the
   # read-only image.
   export DISABLE_AUTOUPDATER=1
-  export PATH="$NPM_CLI/bin:$AGY_DIR/bin:$PATH:$NPM_EXTRA/bin"
+  export PATH="$NPM_CLI/bin:$AGY_DIR/bin:$CODEX_DIR/bin:$PATH:$NPM_EXTRA/bin"
 
   step "persistent storage" migrate_legacy
   step "persistent storage" setup_persistence
@@ -640,6 +826,14 @@ main() {
   else
     log "Gemini CLI configuration disabled (gemini_enabled: false)"
   fi
+  export CODEX_ENABLED; CODEX_ENABLED=$(opt_bool codex_enabled false)
+  export LOCAL_ENABLED; LOCAL_ENABLED=$(opt_bool local_enabled false)
+  if [ "$CODEX_ENABLED" = true ] || [ "$LOCAL_ENABLED" = true ]; then
+    codex_env
+    step "codex settings" configure_codex
+  else
+    log "Codex / local LLM disabled (codex.enabled: false, local.enabled: false)"
+  fi
 
   local wd persist autolaunch remote rcserver flags="" rc_later=false
   wd=$(working_dir)
@@ -662,11 +856,16 @@ main() {
     AGY_FLAGS="--remote-control"; AGY_LAUNCH_ARGS="--continue --remote-control"; agy_launch=true
   fi
   [ "$(opt_bool antigravity_enabled true)" = true ] || agy_launch=false
+  local codex_launch; codex_launch=$(opt_bool auto_launch_codex false)
+  [ "$CODEX_ENABLED" = true ] || codex_launch=false
+  local local_launch; local_launch=$(opt_bool auto_launch_local false)
+  [ "$LOCAL_ENABLED" = true ] || local_launch=false
   export AUTO_LAUNCH_CLAUDE="$autolaunch" AUTO_LAUNCH_GEMINI="$gemini_launch" AUTO_LAUNCH_AGY="$agy_launch"
+  export AUTO_LAUNCH_CODEX="$codex_launch" AUTO_LAUNCH_LOCAL="$local_launch"
   export GEMINI_ENABLED; GEMINI_ENABLED=$(opt_bool gemini_enabled false)
   local menu; menu=$(opt_bool start_menu true)
   export START_MENU="$menu"
-  log "Auto-launch: claude=$autolaunch gemini=$gemini_launch antigravity=$agy_launch (remote control: $agy_rc)"
+  log "Auto-launch: claude=$autolaunch gemini=$gemini_launch antigravity=$agy_launch (remote control: $agy_rc) codex=$codex_launch local=$local_launch"
   [ "$remote" = true ] && export CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX="$(opt '.remote_control_session_prefix // "HomeAssistant"')"
   if [ "$rcserver" = true ]; then
     if [ "$remote" != true ]; then warn "remote_control_server requires enable_remote_control - server not started"
@@ -681,7 +880,7 @@ main() {
   step "terminal input" start_terminal_input "$persist"
   background_jobs "$claude_ok" "$rc_later" "$wd"
   step "ingress front" start_ingress_front
-  start_terminal "$wd" "$(shell_command "$persist" "$autolaunch" "$wd" "$gemini_launch" "$menu" "$agy_launch")"
+  start_terminal "$wd" "$(shell_command "$persist" "$autolaunch" "$wd" "$gemini_launch" "$menu" "$agy_launch" "$codex_launch" "$local_launch")"
 }
 
 [ "${ADDON_START_NO_MAIN:-0}" = 1 ] || main "$@"

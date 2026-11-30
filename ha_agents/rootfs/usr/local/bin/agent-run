@@ -1,0 +1,33 @@
+#!/bin/bash
+# agent-run <agent> [args...] - start an agent CLI with only its own API keys.
+#
+# The add-on used to export every key (GEMINI_API_KEY, OPENAI_API_KEY, LOCAL_LLM_API_KEY) to
+# the whole terminal, so each agent - and everything it starts - found the other vendors'
+# keys in its environment. Now a key is only put in the environment of the agent it belongs
+# to. This keeps keys out of env dumps, logs and child processes of the other agents; it is
+# not a wall: every agent here runs as root and could read the options if told to.
+#
+#   agent-run gemini [args]     GEMINI_API_KEY when gemini.auth is api_key
+#   agent-run codex [args]      OPENAI_API_KEY when codex.auth is api_key,
+#                               LOCAL_LLM_API_KEY when the local agent is on
+# In the terminal `gemini` and `codex` are aliases for these (see ~/.bashrc).
+OPTS="${HA_AGENTS_OPTIONS:-/tmp/ha-agents/options.flat.json}"
+o() { jq -r "$1" "$OPTS" 2>/dev/null; }
+
+agent=${1:?usage: agent-run <gemini|codex> [args...]}; shift
+case "$agent" in
+  gemini)
+    if [ "$(o '.gemini_auth // "google"')" = api_key ]; then
+      k=$(o '.gemini_api_key // ""'); [ -n "$k" ] && export GEMINI_API_KEY="$k"
+    fi ;;
+  codex)
+    if [ "$(o '.codex_enabled == true')" = true ] && [ "$(o '.codex_auth // "chatgpt"')" = api_key ]; then
+      k=$(o '.codex_api_key // ""'); [ -n "$k" ] && export OPENAI_API_KEY="$k"
+    fi
+    if [ "$(o '.local_enabled == true')" = true ]; then
+      k=$(o '.local_api_key // ""'); [ -n "$k" ] && export LOCAL_LLM_API_KEY="$k"
+    fi ;;
+  *) echo "agent-run: unknown agent '$agent' (gemini or codex)" >&2; exit 2 ;;
+esac
+unset k
+exec "$agent" "$@"

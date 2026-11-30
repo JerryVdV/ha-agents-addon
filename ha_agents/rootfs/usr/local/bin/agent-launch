@@ -46,14 +46,19 @@ open_tab() {
 main() {
   if [ "${1:-}" = --run ]; then shift; run_in_tab "$@"; fi
   local claude="${AUTO_LAUNCH_CLAUDE:-off}" gemini="${AUTO_LAUNCH_GEMINI:-false}" agy="${AUTO_LAUNCH_AGY:-false}"
+  local codex="${AUTO_LAUNCH_CODEX:-false}" local_llm="${AUTO_LAUNCH_LOCAL:-false}"
   if [ -n "${TMUX:-}" ]; then
     # shellcheck disable=SC2086  # AGY_LAUNCH_ARGS holds flags by design
     [ "$agy" = true ] && open_tab agy agy Antigravity agy ${AGY_LAUNCH_ARGS:-}
-    [ "$gemini" = true ] && open_tab gemini gemini "Gemini CLI" gemini
+    [ "$gemini" = true ] && open_tab gemini gemini "Gemini CLI" agent-run gemini
+    [ "$codex" = true ] && open_tab codex codex "Codex CLI" agent-run codex
+    [ "$local_llm" = true ] && open_tab lokaal codex "Lokale agent" agent-run codex -p local
   elif [ "$claude" = off ]; then
     # shellcheck disable=SC2086
     [ "$agy" = true ] && run_in_tab agy Antigravity agy ${AGY_LAUNCH_ARGS:-}
-    [ "$gemini" = true ] && run_in_tab gemini "Gemini CLI" gemini
+    [ "$gemini" = true ] && run_in_tab gemini "Gemini CLI" agent-run gemini
+    [ "$codex" = true ] && run_in_tab codex "Codex CLI" agent-run codex
+    [ "$local_llm" = true ] && run_in_tab codex "Lokale agent" agent-run codex -p local
   fi
   if [ "$claude" != off ]; then
     # shellcheck disable=SC2086  # AUTO_LAUNCH_ARGS holds flags by design
