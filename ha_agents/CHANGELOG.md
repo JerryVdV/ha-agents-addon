@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.0] - 2026-11-30
+
+### Changed
+- **The options page is grouped in collapsible sections**: Terminal, Claude Code,
+  Antigravity, Gemini CLI, Signing in on a phone, Advanced. Option names are now
+  `section.option` (e.g. `claude.auto_launch`, `antigravity.remote_control`).
+- **Your settings carry over**: on the first start of 0.15.0 the add-on reads your previous
+  (flat) options from the Supervisor, moves them into the new sections and saves them once.
+- Options added from now on are optional, so saving the options page before an update no
+  longer fails with "Missing option" (as happened with `antigravity_remote_control`).
+
 ## [0.14.0] - 2026-11-30
 
 ### Added

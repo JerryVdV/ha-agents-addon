@@ -52,9 +52,9 @@ running. The tab bar at the bottom shows `☰ Menu · Claude · Gemini · Shell`
 - choosing an agent in the menu again jumps to its tab instead of starting a second one.
 
 Leaving an agent (`/exit`, Ctrl+D) closes its tab and brings you back to the menu; closing
-the panel keeps everything running. Turn the menu off with `start_menu: false`;
-`auto_launch_claude`/`auto_launch_gemini` take precedence when set. (With
-`session_persistence: false` there is no tmux: the agent runs in the menu's place and you
+the panel keeps everything running. Turn the menu off with `terminal.start_menu: false`;
+`claude.auto_launch`/`gemini.auto_launch` take precedence when set. (With
+`terminal.session_persistence: false` there is no tmux: the agent runs in the menu's place and you
 return to the menu when it exits.)
 
 ### 2. Sign in
@@ -62,13 +62,13 @@ return to the menu when it exits.)
 > **Google AI Pro/Ultra or a free Google account? Use Antigravity (menu 7), not Gemini CLI.**
 > Since June 2026 Google only serves those accounts through Antigravity CLI (`agy`); Gemini
 > CLI then fails after sign-in with *"This client is no longer supported for Gemini Code
-> Assist for individuals"*. Gemini CLI still works with an API key (`gemini_auth: api_key`).
+> Assist for individuals"*. Gemini CLI still works with an API key (`gemini.auth: api_key`).
 > Antigravity is downloaded from Google on first start (a minute, ~90 MB).
 
 **Downloads on first start**: the agents are not part of the add-on image. Claude Code
 (Anthropic), Antigravity (Google) and Gemini CLI are proprietary or large, so the add-on
-downloads each one on your own machine when it is switched on (`claude_enabled`,
-`antigravity_enabled`, `gemini_enabled`) and keeps it in `/data`. The first start after
+downloads each one on your own machine when it is switched on (`claude.enabled`,
+`antigravity.enabled`, `gemini.enabled`) and keeps it in `/data`. The first start after
 installing therefore takes a few minutes; the terminal and the menu work meanwhile.
 
 **On a phone**: sign-in links are long and the terminal cannot paste. Use:
@@ -82,15 +82,15 @@ installing therefore takes a few minutes; the terminal and the menu work meanwhi
 
 - **Claude Code**: type `claude` and follow the prompts.
 - **Gemini CLI**: type `gemini`, choose *Login with Google* and open the printed link, or
-  set `gemini_auth: api_key` and `gemini_api_key` in the add-on options.
+  set `gemini.auth: api_key` and `gemini.api_key` in the add-on options.
 
 No keys are needed in the add-on configuration for Claude; credentials stay in `/data`.
 
 **Sign-in links without copying**: long sign-in links wrap in the terminal and are hard
 to click or copy. The add-on spots them (Claude, Gemini/Google, `gh auth login`) and shows
 them as a **Home Assistant notification** with a clickable link (bell icon in the sidebar);
-for GitHub the one-time code is in the notification too. Set `login_notify_service`
-(e.g. `notify.mobile_app_my_phone`) to also get a push you can tap. Turn it off with `login_link_notify: false`.
+for GitHub the one-time code is in the notification too. Set `sign_in.push_to`
+(e.g. `notify.mobile_app_my_phone`) to also get a push you can tap. Turn it off with `sign_in.notify_in_ha: false`.
 
 **Pasting doesn't work?** (common in the HA app and mobile browsers) Send the text from
 Home Assistant instead - it is typed into the terminal, followed by Enter:
@@ -115,7 +115,7 @@ Home Assistant instead - it is typed into the terminal, followed by Enter:
 
   Exclude that helper from the recorder so codes do not end up in the history.
 Only one line of printable text (max 512 characters) is typed; control characters are
-dropped. Option `terminal_input` (default on) controls this.
+dropped. Option `sign_in.terminal_input` (default on) controls this.
 
 ### Moving from the Claude Code add-on
 
@@ -178,7 +178,7 @@ claude --continue
 
 ## Headless Runs from Automations
 
-**Off by default** (0.9.0): turn on `task_runner_enabled` first. Tasks run headless as
+**Off by default** (0.9.0): turn on `advanced.task_runner_enabled` first. Tasks run headless as
 root, so only enable it when you use it.
 
 Any Home Assistant automation can start a headless Claude Code session and
@@ -204,11 +204,11 @@ service:
   `/homeassistant`, e.g. `/share/task.md`; other paths are refused) is required;
   everything else is optional. `run_id` is sanitized to `[A-Za-z0-9._-]`
   (max 64 characters) and events report the sanitized value.
-- `model` and `allowed_tools` fall back to the `default_task_model` /
-  `default_task_allowed_tools` add-on options. Headless runs cannot answer
+- `model` and `allowed_tools` fall back to the `advanced.default_task_model` /
+  `advanced.default_task_allowed_tools` add-on options. Headless runs cannot answer
   permission prompts, so the allow-list defines what the agent may do.
 - Runs are serialized (one at a time) and stopped after
-  `task_max_runtime_minutes` (SIGKILL 30 s later if needed; the finish event
+  `advanced.task_max_runtime_minutes` (SIGKILL 30 s later if needed; the finish event
   then carries `timed_out: true`).
 - The add-on fires Home Assistant events your automations can react to:
   `claudecode_run_started` (`run_id`, `log_path`) and
@@ -250,9 +250,9 @@ Then: `action: script.claude_agent` with `prompt:` / `run_id:` data.
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `enable_mcp` | Enable HA integration | true |
-| `enable_playwright_mcp` | Enable browser automation via the Playwright Browser add-on | false |
-| `playwright_cdp_host` | Override the Playwright Browser hostname (auto-detected when empty) | "" |
+| `advanced.enable_mcp` | Enable HA integration | true |
+| `advanced.enable_playwright_mcp` | Enable browser automation via the Playwright Browser add-on | false |
+| `advanced.playwright_cdp_host` | Override the Playwright Browser hostname (auto-detected when empty) | "" |
 
 > **Playwright version coupling.** `@playwright/mcp` is installed unpinned, so
 > every rebuild of this add-on picks up the newest client, while the browser it
@@ -260,49 +260,49 @@ Then: `action: script.claude_agent` with `prompt:` / `run_id:` data.
 > add-on's base image is bumped. The two drift apart on their own. CDP tolerates
 > a modest gap, but if browser automation starts failing with protocol errors,
 > compare the two versions before looking anywhere else.
-| `terminal_font_size` | Font size (10-24) | 14 |
-| `terminal_theme` | dark or light | dark |
-| `working_directory` | Start directory | /homeassistant |
-| `session_persistence` | Use tmux for persistent sessions | true |
-| `auto_update_claude` | Auto-update Claude Code on startup (rolls back automatically if the new release cannot run) | true |
-| `claude_update_channel` | Which Claude Code release updates follow: `stable` (marked stable by Anthropic, a few days behind) or `latest`. Never installs an older version than you have | stable |
-| `claude_enabled` | Claude Code. Downloaded from Anthropic into `/data` (~240 MB) on first start; off = not downloaded, an earlier copy is removed (sign-in and memory kept) | true |
-| `antigravity_enabled` | Antigravity CLI (`agy`) for Google accounts and AI Pro/Ultra. Downloaded from Google into `/data` (~230 MB); off = not downloaded, an earlier copy is removed (sign-in kept) | true |
-| `gemini_enabled` | Gemini CLI, **only with a Gemini API key** (`gemini_auth: api_key`). Installed into `/data` (~120 MB) when on; off = removed (sign-in kept) | false |
-| `task_runner_enabled` | Accept tasks from automations via `hassio.addon_stdin` (see *Headless Runs*). Runs as root; off unless you use it | false |
-| `auto_launch_claude` | Start Claude Code automatically when the terminal opens: `off` (plain shell), `new` (fresh session), or `continue` (resume the last session). Exiting Claude drops you into a shell | off |
-| `auto_launch_gemini` | Open Gemini CLI in its own tab when the terminal starts (needs `gemini_enabled`) | false |
-| `auto_launch_antigravity` | Open Antigravity in its own tab when the terminal starts (needs `antigravity_enabled`). On the first start the tab waits until it is downloaded | false |
-| `antigravity_remote_control` | `session`: Antigravity tab resumes the last conversation with Remote Control on (continue it from antigravity.google.com on your phone). `server`: the remote-control daemon, kept running by the add-on, so the dashboard can start new sessions | off |
-| `antigravity_instance_name` | Name of this box in the Antigravity Remote Control dashboard | HomeAssistant |
-| `enable_remote_control` | View and steer the session from claude.ai/code or the Claude mobile app. See the security note below | false |
-| `remote_control_session_prefix` | Prefix for auto-generated Remote Control session names | HomeAssistant |
-| `extra_npm_packages` | List of npm package specs, installed in the background into `/data/npm-extra` (private to the add-on, persistent) whenever the list changes. Bin dir is at the end of `PATH`. Use to add custom MCP servers without forking the Dockerfile. | `[]` |
-| `remote_control_server` | Run a Remote Control server at boot so you can start new sessions from claude.ai/code or the Claude mobile app. Requires `enable_remote_control` | false |
-| `remote_control_permission_mode` | Permission mode for sessions started through the server: `default`, `acceptEdits`, `auto`, `plan` or `dontAsk` | default |
+| `terminal.font_size` | Font size (10-24) | 14 |
+| `terminal.theme` | dark or light | dark |
+| `terminal.working_directory` | Start directory | /homeassistant |
+| `terminal.session_persistence` | Use tmux for persistent sessions | true |
+| `claude.auto_update` | Auto-update Claude Code on startup (rolls back automatically if the new release cannot run) | true |
+| `claude.update_channel` | Which Claude Code release updates follow: `stable` (marked stable by Anthropic, a few days behind) or `latest`. Never installs an older version than you have | stable |
+| `claude.enabled` | Claude Code. Downloaded from Anthropic into `/data` (~240 MB) on first start; off = not downloaded, an earlier copy is removed (sign-in and memory kept) | true |
+| `antigravity.enabled` | Antigravity CLI (`agy`) for Google accounts and AI Pro/Ultra. Downloaded from Google into `/data` (~230 MB); off = not downloaded, an earlier copy is removed (sign-in kept) | true |
+| `gemini.enabled` | Gemini CLI, **only with a Gemini API key** (`gemini.auth: api_key`). Installed into `/data` (~120 MB) when on; off = removed (sign-in kept) | false |
+| `advanced.task_runner_enabled` | Accept tasks from automations via `hassio.addon_stdin` (see *Headless Runs*). Runs as root; off unless you use it | false |
+| `claude.auto_launch` | Start Claude Code automatically when the terminal opens: `off` (plain shell), `new` (fresh session), or `continue` (resume the last session). Exiting Claude drops you into a shell | off |
+| `gemini.auto_launch` | Open Gemini CLI in its own tab when the terminal starts (needs `gemini.enabled`) | false |
+| `antigravity.auto_launch` | Open Antigravity in its own tab when the terminal starts (needs `antigravity.enabled`). On the first start the tab waits until it is downloaded | false |
+| `antigravity.remote_control` | `session`: Antigravity tab resumes the last conversation with Remote Control on (continue it from antigravity.google.com on your phone). `server`: the remote-control daemon, kept running by the add-on, so the dashboard can start new sessions | off |
+| `antigravity.instance_name` | Name of this box in the Antigravity Remote Control dashboard | HomeAssistant |
+| `claude.remote_control` | View and steer the session from claude.ai/code or the Claude mobile app. See the security note below | false |
+| `claude.remote_control_session_prefix` | Prefix for auto-generated Remote Control session names | HomeAssistant |
+| `advanced.extra_npm_packages` | List of npm package specs, installed in the background into `/data/npm-extra` (private to the add-on, persistent) whenever the list changes. Bin dir is at the end of `PATH`. Use to add custom MCP servers without forking the Dockerfile. | `[]` |
+| `claude.remote_control_server` | Run a Remote Control server at boot so you can start new sessions from claude.ai/code or the Claude mobile app. Requires `claude.remote_control` | false |
+| `claude.remote_control_permission_mode` | Permission mode for sessions started through the server: `default`, `acceptEdits`, `auto`, `plan` or `dontAsk` | default |
 
 ### Remote Control
 
-With `enable_remote_control`, sessions can be driven from `claude.ai/code` or the Claude mobile app (requires a Pro, Max, Team, or Enterprise subscription; API keys are not supported).
+With `claude.remote_control`, sessions can be driven from `claude.ai/code` or the Claude mobile app (requires a Pro, Max, Team, or Enterprise subscription; API keys are not supported).
 
-`enable_remote_control` on its own applies to sessions you start in the web terminal, so nothing is reachable until you open it and run `claude`. Turn on `remote_control_server` as well to run `claude remote-control` in the background as soon as the add-on boots. It shows up in claude.ai/code and the mobile app, where you can start new sessions that run in `/homeassistant`. It runs in its own tmux session (`tmux attach -t rc` to view it) and restarts automatically if it exits. `remote_control_permission_mode` sets the permission mode for those sessions. The machine appears under your Home Assistant host's name (for example `homeassistant`), not the add-on's container name, because the add-on shares the host's hostname (`host_uts`).
+`claude.remote_control` on its own applies to sessions you start in the web terminal, so nothing is reachable until you open it and run `claude`. Turn on `claude.remote_control_server` as well to run `claude remote-control` in the background as soon as the add-on boots. It shows up in claude.ai/code and the mobile app, where you can start new sessions that run in `/homeassistant`. It runs in its own tmux session (`tmux attach -t rc` to view it) and restarts automatically if it exits. `claude.remote_control_permission_mode` sets the permission mode for those sessions. The machine appears under your Home Assistant host's name (for example `homeassistant`), not the add-on's container name, because the add-on shares the host's hostname (`host_uts`).
 
-**Security note:** this add-on runs as root with full access to your Home Assistant host. Anyone who can sign in to the linked Claude account can control it, and with `remote_control_server` on they can start new sessions on it at any time. Leave this off unless you need it.
+**Security note:** this add-on runs as root with full access to your Home Assistant host. Anyone who can sign in to the linked Claude account can control it, and with `claude.remote_control_server` on they can start new sessions on it at any time. Leave this off unless you need it.
 
-### Custom MCP servers (`extra_npm_packages`)
+### Custom MCP servers (`advanced.extra_npm_packages`)
 
-Add-on updates rebuild the container and wipe anything you `npm install -g` manually. `extra_npm_packages` re-installs a list of packages on every container start, to a persistent path on the HA volume.
+Add-on updates rebuild the container and wipe anything you `npm install -g` manually. `advanced.extra_npm_packages` re-installs a list of packages on every container start, to a persistent path on the HA volume.
 
 **Install:**
 
 1. Add packages to the option in the add-on Configuration tab:
    ```yaml
-   extra_npm_packages:
+   advanced.extra_npm_packages:
      - "@modelcontextprotocol/server-filesystem"
      - "some-other-mcp@1.4.2"
      - "@vendor/mcp"
    ```
-2. Restart the add-on. Watch the log for `[INFO] Installing extra_npm_packages: ...`.
+2. Restart the add-on. Watch the log for `[INFO] Installing advanced.extra_npm_packages: ...`.
 3. Open a terminal in Claude Code and register the MCP server:
    ```bash
    claude mcp add-json filesystem '{"command":"mcp-server-filesystem","args":["/homeassistant"]}' -s user
@@ -330,14 +330,14 @@ The MCP registration itself is persistent (stored in `~/.claude/settings.json`, 
 
 Gemini CLI is installed next to Claude Code. Type `gemini` (or `g`) in the terminal.
 
-- **Sign in with Google** (`gemini_auth: google`, default): run `gemini`, choose
+- **Sign in with Google** (`gemini.auth: google`, default): run `gemini`, choose
   *Login with Google*, open the printed link in your browser and paste the code back.
   The sign-in is stored in `/data/gemini` and survives restarts and updates.
-- **API key** (`gemini_auth: api_key`): create a key in Google AI Studio and put it in
-  the `gemini_api_key` option. It is only kept in the add-on options and exported as
+- **API key** (`gemini.auth: api_key`): create a key in Google AI Studio and put it in
+  the `gemini.api_key` option. It is only kept in the add-on options and exported as
   `GEMINI_API_KEY` to the terminal (so the agents in the terminal can read it).
 - Gemini uses the same Home Assistant MCP server as Claude (`/mcp` in Gemini lists it).
-- `gemini_approval_mode`: `default` asks before each edit or command, `auto_edit`
+- `gemini.approval_mode`: `default` asks before each edit or command, `auto_edit`
   approves file edits, `plan` is read-only. YOLO mode is only available as a
   command-line flag, on purpose.
 
@@ -357,7 +357,7 @@ The add-on regenerates `~/.claude/CLAUDE.md` (Claude Code's persistent instructi
 
 ## Session Persistence
 
-When `session_persistence` is enabled, the add-on uses tmux to maintain your terminal session. This means:
+When `terminal.session_persistence` is enabled, the add-on uses tmux to maintain your terminal session. This means:
 
 - Your session survives browser refreshes
 - You can disconnect and reconnect without losing context
@@ -382,7 +382,7 @@ Anything you put in `/data/claude/tmux.conf` is loaded last and overrides the de
 echo 'set -g mouse off' > /data/claude/tmux.conf
 ```
 
-Turning the mouse off restores native browser selection and copy/paste while keeping persistent sessions. Alternatively set `session_persistence: false` to drop tmux entirely.
+Turning the mouse off restores native browser selection and copy/paste while keeping persistent sessions. Alternatively set `terminal.session_persistence: false` to drop tmux entirely.
 
 ### Copy and Paste in tmux
 
@@ -409,11 +409,11 @@ Don't drag-select the URL: its rows are separate lines and copy with line breaks
 
 Then authenticate in the browser, copy the auth code, and paste it back with `Shift+Insert` or `Ctrl+Shift+V`.
 
-If you would rather have the URL as plain text — to open it on another machine, or if your browser blocks the click — run `claude-login-url` in a second tmux window (`Ctrl+b c`). It reassembles the full URL from the scrollback even when wrapped and writes it to `/homeassistant/claude-login-url.txt` (mode 600). Delete that file when you are done: it lives in your config directory, which is included in HA backups. The helper needs `session_persistence: true`; without tmux, native browser copy works directly.
+If you would rather have the URL as plain text — to open it on another machine, or if your browser blocks the click — run `claude-login-url` in a second tmux window (`Ctrl+b c`). It reassembles the full URL from the scrollback even when wrapped and writes it to `/homeassistant/claude-login-url.txt` (mode 600). Delete that file when you are done: it lives in your config directory, which is included in HA backups. The helper needs `terminal.session_persistence: true`; without tmux, native browser copy works directly.
 
 ### Scrolling and Session Persistence Trade-offs
 
-**With tmux (`session_persistence: true`):**
+**With tmux (`terminal.session_persistence: true`):**
 - ✅ Session survives browser refresh/disconnect
 - ✅ Can detach and reattach to running sessions
 - ✅ Long-running Claude tasks continue in background
@@ -423,7 +423,7 @@ If you would rather have the URL as plain text — to open it on another machine
 - ✅ OSC 8 hyperlinks (e.g. the `/login` URL) open complete with one click
 - ⚠️ Use middle-click or Shift+Insert to paste (right-click paste may not work)
 
-**Without tmux (`session_persistence: false`):**
+**Without tmux (`terminal.session_persistence: false`):**
 - ✅ Native browser scrolling
 - ✅ Simpler terminal behavior
 - ✅ Standard copy/paste behavior
@@ -431,8 +431,8 @@ If you would rather have the URL as plain text — to open it on another machine
 - ❌ Session lost if add-on restarts
 
 **Recommendation:**
-- Use `session_persistence: true` (default) if you run long tasks or need to survive disconnects
-- Use `session_persistence: false` if you need standard copy/paste behavior
+- Use `terminal.session_persistence: true` (default) if you run long tasks or need to survive disconnects
+- Use `terminal.session_persistence: false` if you need standard copy/paste behavior
 
 ## Security
 
@@ -461,7 +461,7 @@ Claude Code manages its own authentication. If you have issues:
 
 ### hass-mcp not working
 
-1. Verify `enable_mcp` is true in configuration
+1. Verify `advanced.enable_mcp` is true in configuration
 2. Check add-on logs for connection errors
 3. Restart the add-on after configuration changes
 
@@ -513,7 +513,7 @@ What helps:
 
 ### Session not persisting
 
-1. Ensure `session_persistence` is set to true
+1. Ensure `terminal.session_persistence` is set to true
 2. The session is named "claude" - it will auto-attach on reconnect
 
 ### Configuration changes not applying
