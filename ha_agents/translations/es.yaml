@@ -138,6 +138,62 @@ configuration:
         name: "Iniciar Gemini CLI automáticamente"
         description: >-
           Abre Gemini CLI en su propia ventana de tmux (`gemini`) al iniciar el terminal. Cambia de ventana con Ctrl+b n.
+  codex:
+    name: "Codex CLI"
+    description: "Agente de terminal de OpenAI (suscripción ChatGPT o clave API). Desactivado por defecto."
+    fields:
+      enabled:
+        name: "Activar Codex CLI"
+        description: >-
+          Descarga Codex CLI de OpenAI en /data/codex y lo configura con Home Assistant MCP y AGENTS.md. Desactivado por defecto.
+      auth:
+        name: "Método de acceso de Codex"
+        description: >-
+          "chatgpt": inicia sesión con tu cuenta ChatGPT (vía `codex login --device-auth`). "api_key": usa la clave API de OpenAI.
+      api_key:
+        name: "Clave API de OpenAI"
+        description: >-
+          Solo se usa cuando el método es "api_key". Se pasa mediante OPENAI_API_KEY y nunca se guarda en un archivo.
+      model:
+        name: "Modelo de Codex"
+        description: >-
+          Nombre de modelo opcional para Codex CLI (déjalo vacío para el valor predeterminado).
+      auto_update:
+        name: "Actualizar Codex CLI automáticamente"
+        description: >-
+          Comprueba e instala actualizaciones de Codex CLI al iniciar el complemento.
+      auto_launch:
+        name: "Iniciar Codex CLI automáticamente"
+        description: >-
+          Abre Codex CLI en su propia ventana de tmux (`codex`) al iniciar el terminal.
+  local:
+    name: "LLM local (LM Studio / Ollama)"
+    description: "Usa un modelo local en tu red mediante LM Studio u Ollama con Codex CLI, HA MCP y AGENTS.md. Desactivado por defecto."
+    fields:
+      enabled:
+        name: "Activar agente LLM local"
+        description: >-
+          Configura un perfil local (`codex -p local`) en el menú de agentes. Reutiliza el binario de Codex CLI.
+      provider:
+        name: "Tipo de servidor local"
+        description: >-
+          "lmstudio", "ollama" o "openai_compatible".
+      base_url:
+        name: "URL del servidor local"
+        description: >-
+          URL base con /v1 accesible desde Home Assistant (ej. http://192.168.1.10:1234/v1 o http://192.168.1.10:11434/v1).
+      model:
+        name: "Nombre del modelo local"
+        description: >-
+          Identificador del modelo cargado en LM Studio u Ollama (se recomienda soporte de herramientas y >= 32k de contexto).
+      api_key:
+        name: "Clave API local (opcional)"
+        description: >-
+          Token opcional si tu servidor local requiere autenticación. Se pasa mediante LOCAL_LLM_API_KEY.
+      auto_launch:
+        name: "Iniciar agente LLM local automáticamente"
+        description: >-
+          Abre el agente local en su propia ventana de tmux (`lokaal`) al iniciar el terminal.
   sign_in:
     name: "Iniciar sesión en el teléfono"
     description: "Enlaces de inicio de sesión como notificaciones y códigos desde Home Assistant."

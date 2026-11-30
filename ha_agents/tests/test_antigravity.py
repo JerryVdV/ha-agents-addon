@@ -180,7 +180,8 @@ class TestAgyRemoteControl(unittest.TestCase):
 class TestAgyMenu(unittest.TestCase):
     def run_menu(self, body, agy="true"):
         env = dict(os.environ, AGENT_MENU_NO_MAIN="1", AGY_ENABLED=agy, GEMINI_ENABLED="true")
-        env.pop("TMUX", None)
+        for k in ("TMUX", "AGY_FLAGS"):   # the add-on's own environment sets these
+            env.pop(k, None)
         return subprocess.run(["bash", "-c", f"source '{MENU}'\nclear() {{ :; }}; sleep() {{ :; }}; {body}"],
                               env=env, capture_output=True, text=True, timeout=30, check=False)
 

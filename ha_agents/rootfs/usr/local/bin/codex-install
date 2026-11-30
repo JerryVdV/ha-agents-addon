@@ -1,0 +1,98 @@
+#!/bin/bash
+# codex-install - download OpenAI's Codex CLI (`codex`) into the add-on's private data.
+#
+# Why at runtime and not in the image: keeps the add-on image small and lets Codex be
+# installed only when codex.enabled or local.enabled is switched on (both default to off).
+# Fetches the static musl release tarball from GitHub Releases and verifies its SHA-256
+# digest from the release metadata before unpacking.
+#
+#   codex-install [--dir DIR] [--force] [--update]   install to DIR/bin/codex (default /data/codex)
+#   codex-install --platform                         print the target triple (aarch64-unknown-linux-musl, ...)
+set -euo pipefail
+
+RELEASE_URL="${CODEX_RELEASE_URL:-https://api.github.com/repos/openai/codex/releases/latest}"
+DOWNLOAD_PREFIX="${CODEX_DOWNLOAD_PREFIX:-https://github.com/openai/codex/releases/}"
+DIR="${CODEX_DIR:-/data/codex}"
+FORCE=false
+UPDATE=false
+
+platform() {
+  local arch libc=gnu
+  case "$(uname -s)" in Linux) ;; *) echo "unsupported OS $(uname -s)" >&2; return 1 ;; esac
+  case "$(uname -m)" in x86_64|amd64) arch=x86_64 ;; aarch64|arm64) arch=aarch64 ;;
+    *) echo "unsupported architecture $(uname -m)" >&2; return 1 ;; esac
+  # The add-on image is Alpine (musl); prefer static musl builds there.
+  if [ -f /lib/libc.musl-x86_64.so.1 ] || [ -f /lib/libc.musl-aarch64.so.1 ] || ldd /bin/ls 2>&1 | grep -q musl; then
+    libc=musl
+  fi
+  echo "${arch}-unknown-linux-${libc}"
+}
+
+installed_version() {
+  local bin=$1
+  [ -x "$bin" ] || return 0
+  timeout 15 "$bin" --version < /dev/null 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true
+}
+
+install_codex() {
+  local plat release tag asset_name url digest sha tmp bin="$DIR/bin/codex" cur target_ver
+  if [ -x "$bin" ] && [ "$FORCE" != true ] && [ "$UPDATE" != true ]; then
+    echo "[INFO] codex already installed ($("$bin" --version 2>/dev/null | head -1 || echo '?'))"
+    return 0
+  fi
+  plat=$(platform)
+  release=$(curl -fsSL -m 30 -H "Accept: application/vnd.github+json" "$RELEASE_URL") \
+    || { echo "[WARN] codex: release metadata unreachable" >&2; return 1; }
+  tag=$(jq -r '.tag_name // empty' <<< "$release")
+  target_ver=$(echo "$tag" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
+  if [ -x "$bin" ] && [ "$FORCE" != true ] && [ "$UPDATE" = true ]; then
+    cur=$(installed_version "$bin")
+    if [ -n "$cur" ] && [ -n "$target_ver" ] && [ "$(printf '%s\n%s\n' "$cur" "$target_ver" | sort -V | tail -1)" = "$cur" ]; then
+      echo "[INFO] codex $cur is up to date ($tag)"
+      return 0
+    fi
+  fi
+  asset_name="codex-${plat}.tar.gz"
+  url=$(jq -r --arg n "$asset_name" '.assets[] | select(.name == $n) | .browser_download_url // empty' <<< "$release" | head -1)
+  digest=$(jq -r --arg n "$asset_name" '.assets[] | select(.name == $n) | .digest // empty' <<< "$release" | head -1)
+  [[ "$url" == "${DOWNLOAD_PREFIX}"* ]] || { echo "[WARN] codex: unexpected download URL for $asset_name" >&2; return 1; }
+  sha="${digest#sha256:}"
+  [[ "$digest" == sha256:* ]] && [[ "$sha" =~ ^[0-9a-f]{64}$ ]] \
+    || { echo "[WARN] codex: no valid SHA-256 digest for $asset_name" >&2; return 1; }
+  mkdir -p "$DIR/bin"
+  tmp=$(mktemp -d "$DIR/bin/.download.XXXXXX")   # under bin/: the only place AppArmor lets us execute
+  # Expanded now: the RETURN trap runs after the function's locals are gone (set -u).
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'; trap - RETURN" RETURN
+  echo "[INFO] Downloading Codex CLI ${tag:-?} for $plat"
+  curl -fsSL -m 600 "$url" -o "$tmp/payload.tar.gz" || { echo "[WARN] codex: download failed" >&2; return 1; }
+  echo "$sha  $tmp/payload.tar.gz" | sha256sum -c - > /dev/null || { echo "[WARN] codex: checksum mismatch; not installed" >&2; return 1; }
+  tar -xzf "$tmp/payload.tar.gz" -C "$tmp" || { echo "[WARN] codex: failed to unpack archive" >&2; return 1; }
+  if [ -f "$tmp/codex-$plat" ]; then
+    mv "$tmp/codex-$plat" "$tmp/codex"
+  elif [ ! -f "$tmp/codex" ]; then
+    echo "[WARN] codex: binary not found in archive" >&2; return 1
+  fi
+  chmod 755 "$tmp/codex"
+  if ! timeout 30 "$tmp/codex" --version < /dev/null > "$tmp/version" 2>&1; then
+    echo "[WARN] codex does not run on this system:" >&2; head -3 "$tmp/version" >&2; return 1
+  fi
+  mv -f "$tmp/codex" "$bin"
+  echo "[INFO] Codex CLI installed: $(head -1 "$tmp/version")"
+}
+
+main() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dir) DIR=$2; shift ;;
+      --force) FORCE=true ;;
+      --update) UPDATE=true ;;
+      --platform) platform; return ;;
+      *) echo "usage: codex-install [--dir DIR] [--force] [--update] | --platform" >&2; return 2 ;;
+    esac
+    shift
+  done
+  install_codex
+}
+
+[ "${CODEX_INSTALL_NO_MAIN:-0}" = 1 ] || main "$@"

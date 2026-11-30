@@ -86,3 +86,6 @@ the flat names the scripts use. For a new option:
 2. Add it to `OPTIONS_FLATTEN_JQ` (and `OPTIONS_NEST_JQ` only if it replaces an old flat key).
 3. Translate it in all `translations/*.yaml` under the section's `fields:`.
 
+A new **section** (like `codex:` / `local:`) cannot be optional: the Supervisor requires every
+dict in the schema. Its fields must still be optional, and the release notes should tell
+people to reload the options page after updating before they save.

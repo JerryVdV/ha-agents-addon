@@ -2,6 +2,43 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.16.0] - 2026-11-30
+
+### Added
+- **OpenAI Codex CLI** (`codex:` section, off by default): downloaded at runtime as a
+  SHA-256 verified static musl binary into `/data/codex`, with persistent auth/sessions,
+  shared `AGENTS.md`, automatic Home Assistant MCP registration, OpenAI device-auth
+  detection in `login-link-watcher`, menu keys `9`/`0` and auto-launch support.
+- **Local LLM agent (LM Studio / Ollama)** (`local:` section, off by default): reuses the
+  Codex CLI binary via a managed `[model_providers.local]` and `[profiles.local]` in
+  `~/.codex/config.toml` (with `homeassistant` MCP and `AGENTS.md`), menu keys `l`/`r`,
+  own `lokaal` tab and auto-launch support. The local profile asks before every command
+  that is not read-only (`approval_policy = "untrusted"`).
+
+### Changed
+- **API keys are no longer exported to the whole terminal.** `agent-run` gives
+  `GEMINI_API_KEY` only to Gemini, and `OPENAI_API_KEY` / `LOCAL_LLM_API_KEY` only to Codex,
+  so the other agents do not find them in their environment (`gemini` and `codex` in the
+  terminal are aliases for it). Not a wall - all agents run as root - but keys stay out of
+  env dumps, logs and child processes of other vendors' agents.
+- `@playwright/mcp` is pinned (0.0.86) like the other build-time tools.
+- AppArmor: `/data/codex` (= `~/.codex`: sign-in, sessions) is writable, only
+  `/data/codex/bin` may be executed from.
+
+### Fixed (found in review before release)
+- `~/.codex/config.toml` no longer grows by blank lines on every start; a damaged
+  HA-AGENTS marker block no longer drops the owner's settings (backup + all lines kept);
+  the owner's own `model`, `[mcp_servers.*]`, `[model_providers.local]` or `[profiles.local]`
+  win instead of producing duplicate keys that Codex refuses; control characters are
+  stripped from values written to TOML.
+- `local.base_url` with `user:password@` is refused (it would be stored in config.toml);
+  the check is input validation, not SSRF protection.
+
+### Not yet verified on a device
+- Codex sign-in, the Home Assistant MCP in Codex, Codex's own sandbox inside this container,
+  and `wire_api = "responses"` against LM Studio / Ollama. CI only proves download +
+  `codex --version` on Alpine for both architectures.
+
 ## [0.15.4] - 2026-11-30
 
 ### Changed

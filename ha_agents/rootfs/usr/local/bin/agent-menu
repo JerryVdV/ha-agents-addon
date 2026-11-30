@@ -9,6 +9,8 @@ source /root/.bashrc 2>/dev/null
 GEMINI_ENABLED="${GEMINI_ENABLED:-false}"
 CLAUDE_ENABLED="${CLAUDE_ENABLED:-true}"
 AGY_ENABLED="${AGY_ENABLED:-true}"
+CODEX_ENABLED="${CODEX_ENABLED:-false}"
+LOCAL_ENABLED="${LOCAL_ENABLED:-false}"
 
 draw_menu() {
   printf '\033[2J\033[H'
@@ -24,6 +26,14 @@ draw_menu() {
   if [ "$AGY_ENABLED" = true ]; then
     printf '  \033[1m7\033[0m  Antigravity (Google, met je AI Pro/Ultra-abonnement)\n'
     printf '  \033[1m8\033[0m  Antigravity – vorige sessie hervatten\n'
+  fi
+  if [ "$CODEX_ENABLED" = true ]; then
+    printf '  \033[1m9\033[0m  Codex CLI (OpenAI, ChatGPT-abonnement of API-key)\n'
+    printf '  \033[1m0\033[0m  Codex CLI – vorige sessie hervatten\n'
+  fi
+  if [ "$LOCAL_ENABLED" = true ]; then
+    printf '  \033[1ml\033[0m  Lokale agent (LM Studio / Ollama)\n'
+    printf '  \033[1mr\033[0m  Lokale agent – vorige sessie hervatten\n'
   fi
   printf '  \033[1m5\033[0m  Terminal (shell)\n'
   if [ -s "${LOGIN_LINK_CURRENT:-/tmp/ha-agents/login-link.current}" ]; then
@@ -69,7 +79,7 @@ run_choice() {
            printf '\n  Gemini CLI wordt nog geïnstalleerd (eerste start). Probeer het over een minuut opnieuw.\n'
            sleep 3; return 0
          fi
-         local -a cmd=(gemini); [ "$1" = 4 ] && cmd=(gemini --resume latest)
+         local -a cmd=(agent-run gemini); [ "$1" = 4 ] && cmd=(agent-run gemini --resume latest)
          if [ -n "${TMUX:-}" ]; then open_window gemini "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     5|s|S) if [ -n "${TMUX:-}" ]; then open_window shell bash --login
            else clear; echo "Typ 'exit' om terug te gaan naar het menu."; bash --login; fi ;;
@@ -81,6 +91,21 @@ run_choice() {
          local -a aflags; read -ra aflags <<< "${AGY_FLAGS:-}"
          local -a cmd=(agy "${aflags[@]}"); [ "$1" = 8 ] && cmd=(agy --continue "${aflags[@]}")
          if [ -n "${TMUX:-}" ]; then open_window agy "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
+    9|0) [ "$CODEX_ENABLED" = true ] || return 1
+         if ! command -v codex > /dev/null 2>&1; then
+           printf '\n  Codex CLI wordt nog gedownload (eerste start). Probeer het over een minuut opnieuw.\n'
+           sleep 3; return 0
+         fi
+         local -a cmd=(agent-run codex); [ "$1" = 0 ] && cmd=(agent-run codex resume --last)
+         if [ -n "${TMUX:-}" ]; then open_window codex "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
+    l|L|r|R) [ "$LOCAL_ENABLED" = true ] || return 1
+         if ! command -v codex > /dev/null 2>&1; then
+           printf '\n  Codex CLI (voor de lokale agent) wordt nog gedownload (eerste start). Probeer het over een minuut opnieuw.\n'
+           sleep 3; return 0
+         fi
+         local -a cmd=(agent-run codex -p local)
+         case "$1" in r|R) cmd=(agent-run codex -p local resume --last) ;; esac
+         if [ -n "${TMUX:-}" ]; then open_window lokaal "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     6) if [ -n "${TMUX:-}" ]; then open_window inloggen /usr/local/bin/login-link
        else clear; /usr/local/bin/login-link; fi ;;
     *) return 1 ;;

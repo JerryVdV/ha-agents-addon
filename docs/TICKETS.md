@@ -150,3 +150,31 @@ Spec: `docs/SPEC.md`.
 ## Later (buiten deze release)
 - **T18** Handleiding Antigravity/Gemini CLI op de laptop via SSH-add-on + HA MCP, met dezelfde `AGENTS.md`.
 - **T19** Maandelijkse upstream-sync als checklist of workflow.
+
+## Fase 5 – Codex CLI en lokale modellen (LM Studio / Ollama)
+
+### T36 · OpenAI Codex CLI (standaard uit)
+- Runtime-installer `rootfs/usr/local/bin/codex-install` (gespiegeld aan `agy-install`):
+  - Haalt de laatste release op via GitHub Releases API (`openai/codex`, statische `musl`-binaries `codex-{x86_64,aarch64}-unknown-linux-musl.tar.gz`).
+  - Verifieert de SHA-256 `digest` uit de API, pakt uit naar `/data/codex/bin/codex`, smoke-test `codex --version`.
+  - Ondersteunt `--dir`, `--force`, `--platform`, `--update`.
+- Persistentie & rechten: `/data/codex` → symlink `/root/.codex`; AppArmor `/data/codex/** rwk,` + exec alleen in `/data/codex/bin/**`.
+- Optiesectie `codex:` in `config.yaml` (alle nieuwe velden optioneel `?`, standaard `enabled: false`):
+  `enabled`, `auth (chatgpt|api_key)`, `api_key (password?)`, `model`, `auto_update`, `auto_launch`.
+  `api_key` alleen via env `OPENAI_API_KEY` voor Codex zelf (`agent-run`), nooit naar bestand.
+- `addon-start`:
+  - `configure_codex` beheert een eigen markerblok in `/data/codex/config.toml` (eigen instellingen blijven behouden) met `[mcp_servers.homeassistant]` (`hass-mcp`, `env_vars = ["HA_URL", "HA_TOKEN"]`) en optioneel Playwright MCP.
+  - `sync_agent_rules` / `agents-sync-rules` schrijft ook `/data/codex/AGENTS.md` uit `/data/agents/AGENTS.md` + `AGENTS.user.md`.
+  - `login-link-watcher`: herkent OpenAI device-auth / OAuth (`https://auth.openai.com/codex/device...`).
+  - `agent-menu` (`9` Codex, `0` Codex – vorige sessie hervatten via `codex resume --last`) en `agent-launch` (tabblad `codex`).
+- Vertalingen in alle vier taalbestanden (`en`, `es`, `fr`, `pt-BR`).
+- **Klaar als:** unit-tests + `check-addon-options.py` + Alpine smoke-test (`amd64` + `aarch64`) groen; standaard uit (`enabled: false`), geen schijfruimte wanneer uit.
+
+### T37 · Lokale agent (LM Studio / Ollama) via Codex-profiel (standaard uit)
+- Optiesectie `local:` in `config.yaml` (alle velden optioneel `?`, standaard `enabled: false`):
+  `enabled`, `provider (lmstudio|ollama|openai_compatible)`, `base_url`, `model`, `api_key (password?)`, `auto_launch`.
+  `api_key` alleen via env `LOCAL_LLM_API_KEY`, nooit naar bestand.
+- Hergebruikt dezelfde `codex`-binary: `addon-start` installeert `codex` wanneer `codex_enabled` óf `local_enabled` aan staat, en verwijdert de binary pas wanneer beide uit staan.
+- `configure_codex` schrijft `[model_providers.local]` (`base_url`, `wire_api = "responses"`, optioneel `env_key = "LOCAL_LLM_API_KEY"`) en `[profiles.local]` (`model_provider = "local"`, `model`) in `/data/codex/config.toml`.
+- `agent-menu` (`l` Lokale agent, `r` Lokale agent – vorige sessie hervatten via `codex -p local resume --last`) en `agent-launch` (tabblad `lokaal`).
+- **Klaar als:** met `local.enabled: true` worden profiel + provider + MCP-servers zonder secrets geschreven; menu en auto-launch werken; standaard uit (`enabled: false`).

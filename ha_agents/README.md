@@ -254,8 +254,8 @@ Then: `action: script.claude_agent` with `prompt:` / `run_id:` data.
 | `advanced.enable_playwright_mcp` | Enable browser automation via the Playwright Browser add-on | false |
 | `advanced.playwright_cdp_host` | Override the Playwright Browser hostname (auto-detected when empty) | "" |
 
-> **Playwright version coupling.** `@playwright/mcp` is installed unpinned, so
-> every rebuild of this add-on picks up the newest client, while the browser it
+> **Playwright version coupling.** `@playwright/mcp` is pinned in the Dockerfile
+> (`PLAYWRIGHT_MCP_VERSION`) and only moves when that is bumped, while the browser it
 > drives comes from the Playwright Browser add-on and only moves when that
 > add-on's base image is bumped. The two drift apart on their own. CDP tolerates
 > a modest gap, but if browser automation starts failing with protocol errors,
@@ -334,8 +334,8 @@ Gemini CLI is installed next to Claude Code. Type `gemini` (or `g`) in the termi
   *Login with Google*, open the printed link in your browser and paste the code back.
   The sign-in is stored in `/data/gemini` and survives restarts and updates.
 - **API key** (`gemini.auth: api_key`): create a key in Google AI Studio and put it in
-  the `gemini.api_key` option. It is only kept in the add-on options and exported as
-  `GEMINI_API_KEY` to the terminal (so the agents in the terminal can read it).
+  the `gemini.api_key` option. It is only kept in the add-on options and given to
+  Gemini itself as `GEMINI_API_KEY` (`agent-run gemini`; the other agents do not get it).
 - Gemini uses the same Home Assistant MCP server as Claude (`/mcp` in Gemini lists it).
 - `gemini.approval_mode`: `default` asks before each edit or command, `auto_edit`
   approves file edits, `plan` is read-only. YOLO mode is only available as a

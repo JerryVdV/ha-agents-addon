@@ -32,6 +32,7 @@ PATTERNS=(
   "Claude|https://(claude\.(com|ai)|console\.anthropic\.com|platform\.claude\.com)/[^[:space:]\"'\`)<>]*oauth[^[:space:]\"'\`)<>]*"
   "Antigravity (Google)|https://accounts\.google\.com/o/oauth2/[^[:space:]\"'\`)<>]*antigravity\.google[^[:space:]\"'\`)<>]*"
   "Gemini (Google)|https://accounts\.google\.com/o/oauth2/[^[:space:]\"'\`)<>]*"
+  "Codex (OpenAI)|https://auth\.openai\.com/(codex/device|oauth/authorize)[^[:space:]\"'\`)<>]*"
   "GitHub|https://github\.com/login/device[^[:space:]\"'\`)<>]*"
 )
 

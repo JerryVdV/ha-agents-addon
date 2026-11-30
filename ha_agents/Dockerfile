@@ -127,7 +127,9 @@ RUN apk add --no-cache --virtual .build-deps \
 # (different name, no collision) into /usr/local/bin so it lives in PATH and
 # in a conventional location — Claude Code's `auto` permission classifier
 # treats /opt as unusual.
-RUN npm install -g --prefix=/opt/playwright-mcp @playwright/mcp && \
+# Pinned; bump deliberately together with the Playwright Browser add-on it talks to.
+ARG PLAYWRIGHT_MCP_VERSION=0.0.86
+RUN npm install -g --prefix=/opt/playwright-mcp "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" && \
     ln -s /opt/playwright-mcp/bin/playwright-mcp /usr/local/bin/playwright-mcp && \
     npm cache clean --force && \
     rm -rf /root/.npm /tmp/*
@@ -216,8 +218,8 @@ WORKDIR /homeassistant
 
 # Startup script (persistence in /data, Claude settings and MCP, background updates,
 # terminal via ingress only). See rootfs/usr/local/bin/addon-start.
-COPY rootfs/usr/local/bin/addon-start rootfs/usr/local/bin/agents-sync-rules rootfs/usr/local/bin/login-link-watcher rootfs/usr/local/bin/login-link rootfs/usr/local/bin/agy-install rootfs/usr/local/bin/terminal-input /usr/local/bin/
-RUN chmod +x /usr/local/bin/addon-start /usr/local/bin/agents-sync-rules /usr/local/bin/login-link-watcher /usr/local/bin/login-link /usr/local/bin/agy-install /usr/local/bin/terminal-input
+COPY rootfs/usr/local/bin/addon-start rootfs/usr/local/bin/agents-sync-rules rootfs/usr/local/bin/login-link-watcher rootfs/usr/local/bin/login-link rootfs/usr/local/bin/agy-install rootfs/usr/local/bin/codex-install rootfs/usr/local/bin/agent-run rootfs/usr/local/bin/terminal-input /usr/local/bin/
+RUN chmod +x /usr/local/bin/addon-start /usr/local/bin/agents-sync-rules /usr/local/bin/login-link-watcher /usr/local/bin/login-link /usr/local/bin/agy-install /usr/local/bin/codex-install /usr/local/bin/agent-run /usr/local/bin/terminal-input
 
 # Health check. The terminal listens on a unix socket (only the ingress proxy reaches it
 # over TCP), so probe the socket. Updates no longer run before the terminal starts, so
