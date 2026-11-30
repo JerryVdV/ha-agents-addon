@@ -1,10 +1,18 @@
-<!-- HA Agents: "⌨ Invoeren" - a normal text field above the terminal, because the
+<!-- HA Agents: "⇅ Toetsen" (keys a phone lacks) and "⌨ Invoeren" - a normal text field above the terminal, because the
      browser terminal (xterm.js) has no paste menu on phones. Long-press in the field to
      paste, then send: the text is typed into the active tab (agent, sign-in tab, shell).
      Inserted into ttyd's index.html at build time (see Dockerfile). -->
 <style>
-  #hag-btn { position: fixed; top: 6px; right: 8px; z-index: 1000; font: 600 14px system-ui, sans-serif;
-    background: #89b4fa; color: #1e1e2e; border: 0; border-radius: 8px; padding: 6px 10px; opacity: .9; }
+  #hag-tools { position: fixed; top: 6px; right: 8px; z-index: 1000; display: flex; gap: 6px; }
+  #hag-tools button { font: 600 14px system-ui, sans-serif; background: #89b4fa; color: #1e1e2e;
+    border: 0; border-radius: 8px; padding: 6px 10px; opacity: .9; touch-action: manipulation; }
+  #hag-keys { position: fixed; left: 0; right: 0; top: 44px; z-index: 999; display: none; gap: 6px;
+    padding: 6px 8px; overflow-x: auto; white-space: nowrap; background: rgba(49,50,68,.95);
+    -webkit-overflow-scrolling: touch; }
+  #hag-keys.open { display: flex; }
+  #hag-keys button { flex: 0 0 auto; min-width: 44px; height: 40px; border: 0; border-radius: 8px;
+    background: #45475a; color: #cdd6f4; font: 600 15px system-ui, sans-serif; touch-action: manipulation; }
+  #hag-keys button:active { background: #89b4fa; color: #1e1e2e; }
   #hag-panel { position: fixed; left: 8px; right: 8px; top: 6px; z-index: 1001; display: none;
     background: #313244; color: #cdd6f4; border-radius: 10px; padding: 10px;
     box-shadow: 0 4px 16px rgba(0,0,0,.5); font: 14px system-ui, sans-serif; }
@@ -23,7 +31,7 @@
 // so the bar is added after the app has rendered.
 window.addEventListener('load', function () { setTimeout(function () {
   var host = document.createElement('div');
-  host.innerHTML = '<button id="hag-btn" type="button" aria-label="Tekst invoeren">⌨ Invoeren</button> <div id="hag-panel" role="dialog" aria-label="Tekst naar de terminal"> <input id="hag-text" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Plak of typ hier (bijv. een inlogcode)"> <div id="hag-row"> <button id="hag-send" type="button">Verstuur ⏎</button> <button id="hag-send-noenter" type="button">Zonder Enter</button> <button id="hag-cancel" type="button">Sluiten</button> </div> <div id="hag-hint">Gaat naar het actieve tabblad. Tip: kies eerst het juiste tabblad onderin.</div> </div>';
+  host.innerHTML = '<div id="hag-tools"><button id="hag-keys-btn" type="button" aria-label="Toetsen">⇅ Toetsen</button><button id="hag-btn" type="button" aria-label="Tekst invoeren">⌨ Invoeren</button></div> <div id="hag-keys" role="toolbar" aria-label="Toetsen die de telefoon mist"></div> <div id="hag-panel" role="dialog" aria-label="Tekst naar de terminal"> <input id="hag-text" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Plak of typ hier (bijv. een inlogcode)"> <div id="hag-row"> <button id="hag-send" type="button">Verstuur ⏎</button> <button id="hag-send-noenter" type="button">Zonder Enter</button> <button id="hag-cancel" type="button">Sluiten</button> </div> <div id="hag-hint">Gaat naar het actieve tabblad. Tip: kies eerst het juiste tabblad onderin.</div> </div>';
   document.body.appendChild(host);
   var btn = document.getElementById('hag-btn'), panel = document.getElementById('hag-panel'),
       text = document.getElementById('hag-text');
@@ -42,6 +50,35 @@ window.addEventListener('load', function () { setTimeout(function () {
     if (v && type(v + (enter ? '\r' : ''))) close();
   }
   btn.addEventListener('click', function () { panel.classList.add('open'); text.focus(); });
+
+  // "⇅ Toetsen": keys a phone keyboard lacks, for menus and prompts of the agents (pick an
+  // option with ↑/↓ and ⏎, Esc to cancel, ⇧Tab to switch modes, Ctrl+O to expand details).
+  // Arrows follow the terminal's cursor-key mode (CSI or SS3), as a real keyboard would.
+  var keys = document.getElementById('hag-keys');
+  function arrow(c) {
+    var t = window.term, app = t && t.modes && t.modes.applicationCursorKeysMode;
+    return (app ? '\x1bO' : '\x1b[') + c;
+  }
+  [['Esc', function () { return '\x1b'; }], ['Tab', function () { return '\t'; }],
+   ['⇧Tab', function () { return '\x1b[Z'; }], ['↑', function () { return arrow('A'); }],
+   ['↓', function () { return arrow('B'); }], ['←', function () { return arrow('D'); }],
+   ['→', function () { return arrow('C'); }], ['⏎', function () { return '\r'; }],
+   ['Ctrl+C', function () { return '\x03'; }], ['Ctrl+O', function () { return '\x0f'; }]
+  ].forEach(function (k) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = k[0];
+    // pointerdown + preventDefault: no focus change, so an open phone keyboard stays put
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); type(k[1]()); });
+    keys.appendChild(b);
+  });
+  function setKeys(open) {
+    keys.classList.toggle('open', open);
+    try { localStorage.setItem('hag-keys-open', open ? '1' : '0'); } catch (e) {}
+  }
+  try { if (localStorage.getItem('hag-keys-open') === '1') setKeys(true); } catch (e) {}
+  document.getElementById('hag-keys-btn').addEventListener('click', function () {
+    setKeys(!keys.classList.contains('open'));
+  });
   document.getElementById('hag-send').addEventListener('click', function () { send(true); });
   document.getElementById('hag-send-noenter').addEventListener('click', function () { send(false); });
   document.getElementById('hag-cancel').addEventListener('click', close);

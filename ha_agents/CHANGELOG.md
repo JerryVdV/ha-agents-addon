@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.0] - 2026-11-30
+
+### Added
+- **⇅ Toetsen** button in the web terminal (next to ⌨ Invoeren): a bar with the keys a
+  phone keyboard lacks - Esc, Tab, ⇧Tab, ↑, ↓, ←, →, ⏎, Ctrl+C, Ctrl+O - sent to the
+  active tab. Use it to pick options in the agents' menus and permission prompts, cancel
+  with Esc, switch modes with ⇧Tab and expand details with Ctrl+O. Arrows follow the
+  terminal's cursor-key mode like a real keyboard; the bar remembers whether it was open.
+
 ## [0.12.1] - 2026-11-30
 
 ### Fixed
