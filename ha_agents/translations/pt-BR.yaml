@@ -140,6 +140,14 @@ configuration:
     name: "Iniciar o Antigravity automaticamente"
     description: >-
       Abre o Antigravity em sua própria aba (`agy`) quando o terminal inicia (requer antigravity_enabled). Na primeira inicialização a aba espera o download terminar.
+  antigravity_remote_control:
+    name: "Antigravity Remote Control"
+    description: >-
+      `session`: a aba do Antigravity sempre abre e retoma sua última conversa com o Remote Control ativado, para continuá-la pelo painel do Antigravity no celular (antigravity.google.com). `server`: executa o daemon de remote-control do Antigravity para que o painel possa iniciar novas sessões nesta máquina; o add-on o mantém rodando. Requer login no Antigravity.
+  antigravity_instance_name:
+    name: "Nome da instância do Antigravity"
+    description: >-
+      Nome desta máquina no painel do Antigravity Remote Control (letras, números, espaço, ponto, hífen; máx. 40).
   claude_enabled:
     name: "Claude Code"
     description: >-

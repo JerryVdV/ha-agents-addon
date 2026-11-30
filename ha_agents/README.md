@@ -273,6 +273,8 @@ Then: `action: script.claude_agent` with `prompt:` / `run_id:` data.
 | `auto_launch_claude` | Start Claude Code automatically when the terminal opens: `off` (plain shell), `new` (fresh session), or `continue` (resume the last session). Exiting Claude drops you into a shell | off |
 | `auto_launch_gemini` | Open Gemini CLI in its own tab when the terminal starts (needs `gemini_enabled`) | false |
 | `auto_launch_antigravity` | Open Antigravity in its own tab when the terminal starts (needs `antigravity_enabled`). On the first start the tab waits until it is downloaded | false |
+| `antigravity_remote_control` | `session`: Antigravity tab resumes the last conversation with Remote Control on (continue it from antigravity.google.com on your phone). `server`: the remote-control daemon, kept running by the add-on, so the dashboard can start new sessions | off |
+| `antigravity_instance_name` | Name of this box in the Antigravity Remote Control dashboard | HomeAssistant |
 | `enable_remote_control` | View and steer the session from claude.ai/code or the Claude mobile app. See the security note below | false |
 | `remote_control_session_prefix` | Prefix for auto-generated Remote Control session names | HomeAssistant |
 | `extra_npm_packages` | List of npm package specs, installed in the background into `/data/npm-extra` (private to the add-on, persistent) whenever the list changes. Bin dir is at the end of `PATH`. Use to add custom MCP servers without forking the Dockerfile. | `[]` |

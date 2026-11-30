@@ -78,7 +78,8 @@ run_choice() {
            printf '\n  Antigravity wordt nog gedownload (eerste start). Probeer het over een minuut opnieuw.\n'
            sleep 3; return 0
          fi
-         local -a cmd=(agy); [ "$1" = 8 ] && cmd=(agy --continue)
+         local -a aflags; read -ra aflags <<< "${AGY_FLAGS:-}"
+         local -a cmd=(agy "${aflags[@]}"); [ "$1" = 8 ] && cmd=(agy --continue "${aflags[@]}")
          if [ -n "${TMUX:-}" ]; then open_window agy "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     6) if [ -n "${TMUX:-}" ]; then open_window inloggen /usr/local/bin/login-link
        else clear; /usr/local/bin/login-link; fi ;;

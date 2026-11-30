@@ -141,6 +141,14 @@ configuration:
     name: "Démarrer Antigravity automatiquement"
     description: >-
       Ouvre Antigravity dans son propre onglet (`agy`) au démarrage du terminal (nécessite antigravity_enabled). Au premier démarrage, l'onglet attend la fin du téléchargement.
+  antigravity_remote_control:
+    name: "Antigravity Remote Control"
+    description: >-
+      `session` : l'onglet Antigravity s'ouvre toujours et reprend votre dernière conversation avec Remote Control activé, pour la poursuivre depuis le tableau de bord Antigravity sur votre téléphone (antigravity.google.com). `server` : lance le démon remote-control d'Antigravity pour que le tableau de bord puisse démarrer de nouvelles sessions sur cette machine ; l'add-on le maintient en marche. Nécessite d'être connecté à Antigravity.
+  antigravity_instance_name:
+    name: "Nom d'instance Antigravity"
+    description: >-
+      Nom de cette machine dans le tableau de bord Antigravity Remote Control (lettres, chiffres, espace, point, tiret ; 40 max.).
   claude_enabled:
     name: "Claude Code"
     description: >-

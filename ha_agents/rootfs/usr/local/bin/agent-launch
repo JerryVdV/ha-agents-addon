@@ -47,10 +47,12 @@ main() {
   if [ "${1:-}" = --run ]; then shift; run_in_tab "$@"; fi
   local claude="${AUTO_LAUNCH_CLAUDE:-off}" gemini="${AUTO_LAUNCH_GEMINI:-false}" agy="${AUTO_LAUNCH_AGY:-false}"
   if [ -n "${TMUX:-}" ]; then
-    [ "$agy" = true ] && open_tab agy agy Antigravity agy
+    # shellcheck disable=SC2086  # AGY_LAUNCH_ARGS holds flags by design
+    [ "$agy" = true ] && open_tab agy agy Antigravity agy ${AGY_LAUNCH_ARGS:-}
     [ "$gemini" = true ] && open_tab gemini gemini "Gemini CLI" gemini
   elif [ "$claude" = off ]; then
-    [ "$agy" = true ] && run_in_tab agy Antigravity agy
+    # shellcheck disable=SC2086
+    [ "$agy" = true ] && run_in_tab agy Antigravity agy ${AGY_LAUNCH_ARGS:-}
     [ "$gemini" = true ] && run_in_tab gemini "Gemini CLI" gemini
   fi
   if [ "$claude" != off ]; then

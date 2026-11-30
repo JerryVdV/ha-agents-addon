@@ -136,6 +136,14 @@ configuration:
     name: "Start Antigravity automatically"
     description: >-
       Open Antigravity in its own tab (`agy`) when the terminal starts (needs antigravity_enabled). On the first start the tab waits until it is downloaded.
+  antigravity_remote_control:
+    name: "Antigravity Remote Control"
+    description: >-
+      `session`: the Antigravity tab always opens and resumes your last conversation with Remote Control on, so you continue it from the Antigravity dashboard on your phone (antigravity.google.com). `server`: run Antigravity's remote-control daemon so the dashboard can start new sessions on this box; the add-on keeps it running. Needs a signed-in Antigravity.
+  antigravity_instance_name:
+    name: "Antigravity instance name"
+    description: >-
+      Name of this machine in the Antigravity Remote Control dashboard (letters, digits, space, dot, dash; max 40).
   claude_enabled:
     name: "Claude Code"
     description: >-

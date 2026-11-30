@@ -12,7 +12,7 @@ class TestAgentLaunch(unittest.TestCase):
     def run_launch(self, body, **env_extra):
         env = dict(os.environ, AGENT_LAUNCH_NO_MAIN="1", **env_extra)
         for k in ("TMUX", "AUTO_LAUNCH_CLAUDE", "AUTO_LAUNCH_GEMINI", "AUTO_LAUNCH_AGY",
-                  "AUTO_LAUNCH_ARGS", "START_MENU", "CLAUDE_FLAGS"):
+                  "AUTO_LAUNCH_ARGS", "START_MENU", "CLAUDE_FLAGS", "AGY_LAUNCH_ARGS", "AGY_FLAGS"):
             env.pop(k, None)   # the add-on's own environment sets these
         stubs = ('tmux() { [ "$1" = list-windows ] && { printf "%s\\n" ${HAVE:-}; return 0; }; echo "TMUX $*"; }; '
                  'claude() { echo "CLAUDE $*"; }; agy() { echo AGY; }; gemini() { echo GEMINI; }; '
@@ -26,6 +26,11 @@ class TestAgentLaunch(unittest.TestCase):
         self.assertIn("TMUX new-window -d -n agy /usr/local/bin/agent-launch --run agy Antigravity agy", r.stdout)
         self.assertIn("TMUX new-window -d -n gemini", r.stdout)
         self.assertIn("CLAUDE --continue", r.stdout)
+
+    def test_agy_tab_gets_launch_args(self):
+        r = self.run_launch("export TMUX=/s,1,0 AUTO_LAUNCH_AGY=true "
+                            "AGY_LAUNCH_ARGS='--continue --remote-control'; main")
+        self.assertIn("--run agy Antigravity agy --continue --remote-control", r.stdout)
 
     def test_existing_tab_is_not_opened_twice(self):
         r = self.run_launch("export TMUX=/s,1,0 AUTO_LAUNCH_AGY=true HAVE=agy; main")
