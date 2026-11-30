@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.1] - 2026-11-30
+
+### Fixed
+- **Claude Code took ~680 MB in /data instead of ~340 MB**: its npm installer copies the
+  native binary to `bin/claude.exe` and keeps the original in its platform package. After
+  an install or update that runs, the duplicate is now removed (also on existing installs at
+  the next update of Claude Code).
+
 ## [0.15.0] - 2026-11-30
 
 ### Changed

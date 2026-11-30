@@ -266,7 +266,7 @@ Then: `action: script.claude_agent` with `prompt:` / `run_id:` data.
 | `terminal.session_persistence` | Use tmux for persistent sessions | true |
 | `claude.auto_update` | Auto-update Claude Code on startup (rolls back automatically if the new release cannot run) | true |
 | `claude.update_channel` | Which Claude Code release updates follow: `stable` (marked stable by Anthropic, a few days behind) or `latest`. Never installs an older version than you have | stable |
-| `claude.enabled` | Claude Code. Downloaded from Anthropic into `/data` (~240 MB) on first start; off = not downloaded, an earlier copy is removed (sign-in and memory kept) | true |
+| `claude.enabled` | Claude Code. Downloaded from Anthropic into `/data` (~340 MB) on first start; off = not downloaded, an earlier copy is removed (sign-in and memory kept) | true |
 | `antigravity.enabled` | Antigravity CLI (`agy`) for Google accounts and AI Pro/Ultra. Downloaded from Google into `/data` (~230 MB); off = not downloaded, an earlier copy is removed (sign-in kept) | true |
 | `gemini.enabled` | Gemini CLI, **only with a Gemini API key** (`gemini.auth: api_key`). Installed into `/data` (~120 MB) when on; off = removed (sign-in kept) | false |
 | `advanced.task_runner_enabled` | Accept tasks from automations via `hassio.addon_stdin` (see *Headless Runs*). Runs as root; off unless you use it | false |

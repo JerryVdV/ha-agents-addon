@@ -35,7 +35,7 @@ configuration:
       enabled:
         name: "Claude Code"
         description: >-
-          Descarga Claude Code de Anthropic (unos 240 MB, en /data) en el primer inicio y lo configura con Home Assistant. Activado por defecto; desactivado = no se descarga y se elimina una copia anterior (se conservan inicio de sesión, ajustes y memoria). Remote Control y las tareas lo necesitan.
+          Descarga Claude Code de Anthropic (unos 340 MB, en /data) en el primer inicio y lo configura con Home Assistant. Activado por defecto; desactivado = no se descarga y se elimina una copia anterior (se conservan inicio de sesión, ajustes y memoria). Remote Control y las tareas lo necesitan.
       auto_launch:
         name: Inicio Automático de Claude Code
         description: >-

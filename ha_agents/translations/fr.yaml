@@ -35,7 +35,7 @@ configuration:
       enabled:
         name: "Claude Code"
         description: >-
-          Télécharge Claude Code d'Anthropic (environ 240 Mo, dans /data) au premier démarrage et le configure avec Home Assistant. Activé par défaut ; désactivé = non téléchargé, une copie précédente est supprimée (connexion, paramètres et mémoire conservés). Remote Control et les tâches en ont besoin.
+          Télécharge Claude Code d'Anthropic (environ 340 Mo, dans /data) au premier démarrage et le configure avec Home Assistant. Activé par défaut ; désactivé = non téléchargé, une copie précédente est supprimée (connexion, paramètres et mémoire conservés). Remote Control et les tâches en ont besoin.
       auto_launch:
         name: Lancement Automatique de Claude Code
         description: >-
