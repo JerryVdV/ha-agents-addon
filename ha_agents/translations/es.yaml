@@ -1,185 +1,210 @@
 configuration:
-  enable_mcp:
-    name: Habilitar MCP de Home Assistant
-    description: >-
-      Habilita el servidor MCP de Home Assistant para interacción directa con
-      entidades y servicios desde Claude Code. Permite que Claude consulte
-      estados, llame servicios e interactúe con tu hogar inteligente.
-  enable_playwright_mcp:
-    name: Habilitar MCP Playwright
-    description: >-
-      Habilita el servidor MCP Playwright para automatización del navegador. Requiere
-      el add-on "Playwright Browser" instalado y ejecutándose. Permite que Claude
-      navegue páginas web, complete formularios, haga clic en elementos y tome
-      capturas de pantalla.
-  playwright_cdp_host:
-    name: Host CDP de Playwright
-    description: >-
-      Nombre del host del add-on Playwright Browser para conexión CDP. Deja vacío
-      para el predeterminado (playwright-browser). Si la conexión falla, verifica el
-      nombre del host del contenedor Playwright Browser (ej: 1016f397-playwright-browser).
-  terminal_font_size:
-    name: Tamaño de Fuente del Terminal
-    description: >-
-      Tamaño de fuente del terminal web en píxeles (10-24).
-      Ajusta para mejor legibilidad en tu pantalla.
-  terminal_theme:
-    name: Tema del Terminal
-    description: >-
-      Tema de colores del terminal web.
-      Elige 'dark' para fondo oscuro o 'light' para fondo claro.
-  working_directory:
-    name: Directorio de Trabajo
-    description: >-
-      El directorio predeterminado cuando Claude Code inicia.
-      Usa /homeassistant para acceso directo a los archivos de configuración de HA.
-  session_persistence:
-    name: Persistencia de Sesión
-    description: >-
-      Habilita persistencia de sesión via tmux. Cuando está habilitado, tu sesión
-      del terminal sobrevive a actualizaciones del navegador y desconexiones.
-      Recomendado para tareas de larga duración.
-  auto_update_claude:
-    name: Actualización Automática de Claude Code
-    description: >-
-      Verifica e instala automáticamente actualizaciones de Claude Code al iniciar el add-on.
-      Mantiene Claude Code actualizado sin necesidad de actualizar la versión del add-on.
-  auto_launch_claude:
-    name: Inicio Automático de Claude Code
-    description: >-
-      Inicia Claude Code automáticamente al abrir el terminal web. "off" abre un
-      shell normal (predeterminado), "new" inicia una sesión nueva de Claude Code,
-      "continue" reanuda la sesión más reciente (claude --continue). Al salir de
-      Claude Code quedas en un shell normal.
-  enable_remote_control:
-    name: Habilitar Control Remoto
-    description: >-
-      Inicia automáticamente Claude Code con Control Remoto habilitado en cada sesión.
-      Permite ver y controlar tu sesión local de Claude Code desde claude.ai/code
-      o la aplicación móvil de Claude. Requiere suscripción claude.ai Pro, Max, Team o
-      Enterprise (las claves de API no son compatibles). Nota de seguridad: este add-on
-      se ejecuta como root con acceso completo a tu servidor de Home Assistant, por lo
-      que cualquiera que pueda iniciar sesión en la cuenta de Claude vinculada podrá
-      controlarlo. Déjalo desactivado salvo que lo necesites.
-  remote_control_session_prefix:
-    name: Prefijo del Nombre de Sesión de Control Remoto
-    description: >-
-      Prefijo para los nombres de sesión de Control Remoto generados automáticamente,
-      visible en claude.ai/code y la aplicación móvil de Claude. El valor predeterminado
-      es "HomeAssistant", generando nombres como "HomeAssistant-graceful-unicorn". Solo aplica cuando el Control Remoto está habilitado.
-  extra_npm_packages:
-    name: Paquetes npm Adicionales
-    description: >-
-      Especificaciones de paquetes npm (p. ej. "@modelcontextprotocol/server-filesystem"
-      o "some-mcp@1.4.2") que se instalan en cada inicio del add-on en un directorio
-      persistente del volumen de HA, por lo que sobreviven a actualizaciones y
-      reconstrucciones del add-on. Úsalo para añadir servidores MCP personalizados
-      sin bifurcar el add-on.
-  remote_control_server:
-    name: Servidor de Control Remoto
-    description: >-
-      Inicia un servidor de Control Remoto de Claude Code en segundo plano al arrancar
-      el add-on, sin abrir la terminal web. Desde claude.ai/code o la aplicación móvil
-      de Claude puedes iniciar sesiones nuevas que se ejecutan en /homeassistant, no
-      solo controlar una existente. Se reinicia automáticamente si termina; míralo con
-      "tmux attach -t rc". Requiere Habilitar Control Remoto. Nota de seguridad:
-      cualquiera que pueda iniciar sesión en la cuenta de Claude vinculada podrá
-      iniciar sesiones nuevas como root en tu servidor de Home Assistant.
-  remote_control_permission_mode:
-    name: Modo de Permisos del Control Remoto
-    description: >-
-      Modo de permisos para las sesiones iniciadas desde el servidor de Control Remoto.
-      "default" pide aprobar las acciones desde la aplicación; "acceptEdits" aprueba
-      las ediciones de archivos; "auto" deja que Claude decida qué acciones son
-      seguras; "plan" solo planifica; "dontAsk" rechaza todo lo no preaprobado. Solo
-      aplica cuando el Servidor de Control Remoto está habilitado.
-  default_task_model:
-    name: Modelo predeterminado de tarea
-    description: >-
-      Modelo usado por las ejecuciones headless lanzadas desde automatizaciones
-      cuando la tarea no especifica uno. Dejar vacio para usar el valor
-      predeterminado de Claude Code.
-  default_task_allowed_tools:
-    name: Herramientas permitidas por defecto en tareas
-    description: >-
-      Permisos de herramientas concedidos a las ejecuciones headless cuando la
-      tarea no trae su propia lista. Las ejecuciones headless no pueden
-      responder a solicitudes de permiso, asi que todo lo que no este permitido
-      aqui (o en la tarea) se deniega.
-  task_max_runtime_minutes:
-    name: Tiempo maximo de ejecucion (minutos)
-    description: Las ejecuciones headless se terminan despues de estos minutos.
-  gemini_enabled:
-    name: "Gemini CLI (solo con clave de API)"
-    description: >-
-      Instala Gemini CLI (unos 120 MB, en /data) y lo configura. Solo funciona con una clave de API de Gemini (gemini_auth: api_key): desde junio de 2026 Google ya no atiende cuentas gratuitas ni Google AI Pro/Ultra en Gemini CLI; usa Antigravity para ellas. Desactivado = no se instala y se elimina una copia anterior (se conservan inicio de sesión y ajustes).
-  gemini_auth:
-    name: "Método de inicio de sesión de Gemini"
-    description: >-
-      `google`: inicia sesión con tu cuenta de Google (ejecuta `gemini` y sigue el enlace). `api_key`: usa la clave API de Gemini de abajo.
-  gemini_api_key:
-    name: "Clave API de Gemini"
-    description: >-
-      Clave API de Google AI Studio, usada cuando el método es `api_key`. Solo se guarda en las opciones del add-on, nunca en un archivo.
-  gemini_model:
-    name: "Modelo de Gemini"
-    description: >-
-      Modelo para Gemini CLI, p. ej. gemini-2.5-pro. Déjalo vacío para el predeterminado.
-  gemini_approval_mode:
-    name: "Modo de aprobación de Gemini"
-    description: >-
-      `default` pregunta antes de cada edición o comando, `auto_edit` aprueba ediciones de archivos automáticamente, `plan` es solo lectura.
-  auto_update_gemini:
-    name: "Actualización automática de Gemini CLI"
-    description: >-
-      Busca actualizaciones de Gemini CLI tras el inicio y las instala en segundo plano.
-  auto_launch_gemini:
-    name: "Iniciar Gemini CLI automáticamente"
-    description: >-
-      Abre Gemini CLI en su propia ventana de tmux (`gemini`) al iniciar el terminal. Cambia de ventana con Ctrl+b n.
-  auto_launch_antigravity:
-    name: "Iniciar Antigravity automáticamente"
-    description: >-
-      Abre Antigravity en su propia pestaña (`agy`) al iniciar el terminal (requiere antigravity_enabled). En el primer inicio la pestaña espera a que se descargue.
-  antigravity_remote_control:
-    name: "Antigravity Remote Control"
-    description: >-
-      `session`: la pestaña de Antigravity se abre siempre y reanuda tu última conversación con Remote Control activado, para seguirla desde el panel de Antigravity en tu teléfono (antigravity.google.com). `server`: ejecuta el daemon de remote-control de Antigravity para que el panel pueda iniciar sesiones nuevas en esta máquina; el complemento lo mantiene en marcha. Requiere haber iniciado sesión en Antigravity.
-  antigravity_instance_name:
-    name: "Nombre de instancia de Antigravity"
-    description: >-
-      Nombre de esta máquina en el panel de Antigravity Remote Control (letras, cifras, espacio, punto, guion; máx. 40).
-  claude_enabled:
+  terminal:
+    name: "Terminal"
+    description: "Fuente, tema, directorio inicial y el menú de agentes."
+    fields:
+      start_menu:
+        name: "Menú de agentes al abrir"
+        description: >-
+          Muestra un menú (Claude Code, Gemini CLI, shell) al abrir el terminal. Se ignora si hay una opción de inicio automático activa.
+      font_size:
+        name: Tamaño de Fuente del Terminal
+        description: >-
+          Tamaño de fuente del terminal web en píxeles (10-24).
+          Ajusta para mejor legibilidad en tu pantalla.
+      theme:
+        name: Tema del Terminal
+        description: >-
+          Tema de colores del terminal web.
+          Elige 'dark' para fondo oscuro o 'light' para fondo claro.
+      working_directory:
+        name: Directorio de Trabajo
+        description: >-
+          El directorio predeterminado cuando Claude Code inicia.
+          Usa /homeassistant para acceso directo a los archivos de configuración de HA.
+      session_persistence:
+        name: Persistencia de Sesión
+        description: >-
+          Habilita persistencia de sesión via tmux. Cuando está habilitado, tu sesión
+          del terminal sobrevive a actualizaciones del navegador y desconexiones.
+          Recomendado para tareas de larga duración.
+  claude:
     name: "Claude Code"
-    description: >-
-      Descarga Claude Code de Anthropic (unos 240 MB, en /data) en el primer inicio y lo configura con Home Assistant. Activado por defecto; desactivado = no se descarga y se elimina una copia anterior (se conservan inicio de sesión, ajustes y memoria). Remote Control y las tareas lo necesitan.
-  antigravity_enabled:
-    name: "Antigravity CLI (cuenta de Google / AI Pro / Ultra)"
-    description: >-
-      Descarga Antigravity CLI de Google (`agy`, unos 230 MB, en /data; checksum verificado, se actualiza solo) y lo conecta con Home Assistant. Úsalo para iniciar sesión con tu cuenta de Google o suscripción AI Pro/Ultra. Desactivado = no se descarga y se elimina una copia anterior (se conservan inicio de sesión y ajustes).
-  task_runner_enabled:
-    name: "Tareas desde Home Assistant (hassio.addon_stdin)"
-    description: >-
-      Permite que las automatizaciones envíen una tarea a Claude con la acción `hassio.addon_stdin` (se ejecuta sin interfaz como root). Desactivado salvo que lo uses.
-  claude_update_channel:
-    name: "Canal de actualización de Claude Code"
-    description: >-
-      `stable`: la versión que Anthropic marca como estable (unos días por detrás, menos sorpresas). `latest`: la versión más nueva. Nunca instala una versión más antigua que la que tienes.
-  login_link_notify:
-    name: "Enlaces de inicio de sesión como notificación"
-    description: >-
-      Cuando `claude`, `gemini` o `gh` muestran un enlace de inicio de sesión, se muestra como notificación clicable en Home Assistant (requiere persistencia de sesión).
-  login_notify_service:
-    name: "Enviar enlaces de inicio de sesión a"
-    description: >-
-      Servicio de notificación opcional que también recibe el enlace, p. ej. notify.mobile_app_mi_telefono.
-  terminal_input:
-    name: "Entrada de texto desde Home Assistant"
-    description: >-
-      Escribe texto en el terminal desde Home Assistant: el botón "Code invoeren" de la notificación push o el evento ha_agents_type_text (p. ej. desde un campo de texto del panel).
-  start_menu:
-    name: "Menú de agentes al abrir"
-    description: >-
-      Muestra un menú (Claude Code, Gemini CLI, shell) al abrir el terminal. Se ignora si hay una opción de inicio automático activa.
+    description: "El agente de Anthropic: descarga, inicio automático, actualizaciones y Remote Control (claude.ai/code)."
+    fields:
+      enabled:
+        name: "Claude Code"
+        description: >-
+          Descarga Claude Code de Anthropic (unos 240 MB, en /data) en el primer inicio y lo configura con Home Assistant. Activado por defecto; desactivado = no se descarga y se elimina una copia anterior (se conservan inicio de sesión, ajustes y memoria). Remote Control y las tareas lo necesitan.
+      auto_launch:
+        name: Inicio Automático de Claude Code
+        description: >-
+          Inicia Claude Code automáticamente al abrir el terminal web. "off" abre un
+          shell normal (predeterminado), "new" inicia una sesión nueva de Claude Code,
+          "continue" reanuda la sesión más reciente (claude --continue). Al salir de
+          Claude Code quedas en un shell normal.
+      update_channel:
+        name: "Canal de actualización de Claude Code"
+        description: >-
+          `stable`: la versión que Anthropic marca como estable (unos días por detrás, menos sorpresas). `latest`: la versión más nueva. Nunca instala una versión más antigua que la que tienes.
+      auto_update:
+        name: Actualización Automática de Claude Code
+        description: >-
+          Verifica e instala automáticamente actualizaciones de Claude Code al iniciar el add-on.
+          Mantiene Claude Code actualizado sin necesidad de actualizar la versión del add-on.
+      remote_control:
+        name: Habilitar Control Remoto
+        description: >-
+          Inicia automáticamente Claude Code con Control Remoto habilitado en cada sesión.
+          Permite ver y controlar tu sesión local de Claude Code desde claude.ai/code
+          o la aplicación móvil de Claude. Requiere suscripción claude.ai Pro, Max, Team o
+          Enterprise (las claves de API no son compatibles). Nota de seguridad: este add-on
+          se ejecuta como root con acceso completo a tu servidor de Home Assistant, por lo
+          que cualquiera que pueda iniciar sesión en la cuenta de Claude vinculada podrá
+          controlarlo. Déjalo desactivado salvo que lo necesites.
+      remote_control_server:
+        name: Servidor de Control Remoto
+        description: >-
+          Inicia un servidor de Control Remoto de Claude Code en segundo plano al arrancar
+          el add-on, sin abrir la terminal web. Desde claude.ai/code o la aplicación móvil
+          de Claude puedes iniciar sesiones nuevas que se ejecutan en /homeassistant, no
+          solo controlar una existente. Se reinicia automáticamente si termina; míralo con
+          "tmux attach -t rc". Requiere Habilitar Control Remoto. Nota de seguridad:
+          cualquiera que pueda iniciar sesión en la cuenta de Claude vinculada podrá
+          iniciar sesiones nuevas como root en tu servidor de Home Assistant.
+      remote_control_permission_mode:
+        name: Modo de Permisos del Control Remoto
+        description: >-
+          Modo de permisos para las sesiones iniciadas desde el servidor de Control Remoto.
+          "default" pide aprobar las acciones desde la aplicación; "acceptEdits" aprueba
+          las ediciones de archivos; "auto" deja que Claude decida qué acciones son
+          seguras; "plan" solo planifica; "dontAsk" rechaza todo lo no preaprobado. Solo
+          aplica cuando el Servidor de Control Remoto está habilitado.
+      remote_control_session_prefix:
+        name: Prefijo del Nombre de Sesión de Control Remoto
+        description: >-
+          Prefijo para los nombres de sesión de Control Remoto generados automáticamente,
+          visible en claude.ai/code y la aplicación móvil de Claude. El valor predeterminado
+          es "HomeAssistant", generando nombres como "HomeAssistant-graceful-unicorn". Solo aplica cuando el Control Remoto está habilitado.
+  antigravity:
+    name: "Antigravity (cuenta de Google / AI Pro / Ultra)"
+    description: "El agente de Google para cuentas de Google y suscripciones AI Pro/Ultra: descarga, inicio automático, Remote Control."
+    fields:
+      enabled:
+        name: "Antigravity CLI (cuenta de Google / AI Pro / Ultra)"
+        description: >-
+          Descarga Antigravity CLI de Google (`agy`, unos 230 MB, en /data; checksum verificado, se actualiza solo) y lo conecta con Home Assistant. Úsalo para iniciar sesión con tu cuenta de Google o suscripción AI Pro/Ultra. Desactivado = no se descarga y se elimina una copia anterior (se conservan inicio de sesión y ajustes).
+      auto_launch:
+        name: "Iniciar Antigravity automáticamente"
+        description: >-
+          Abre Antigravity en su propia pestaña (`agy`) al iniciar el terminal (requiere antigravity.enabled). En el primer inicio la pestaña espera a que se descargue.
+      remote_control:
+        name: "Antigravity Remote Control"
+        description: >-
+          `session`: la pestaña de Antigravity se abre siempre y reanuda tu última conversación con Remote Control activado, para seguirla desde el panel de Antigravity en tu teléfono (antigravity.google.com). `server`: ejecuta el daemon de remote-control de Antigravity para que el panel pueda iniciar sesiones nuevas en esta máquina; el complemento lo mantiene en marcha. Requiere haber iniciado sesión en Antigravity.
+      instance_name:
+        name: "Nombre de instancia de Antigravity"
+        description: >-
+          Nombre de esta máquina en el panel de Antigravity Remote Control (letras, cifras, espacio, punto, guion; máx. 40).
+  gemini:
+    name: "Gemini CLI (solo con clave de API)"
+    description: "Solo necesario con una clave de API de Gemini; si no, déjalo desactivado."
+    fields:
+      enabled:
+        name: "Gemini CLI (solo con clave de API)"
+        description: >-
+          Instala Gemini CLI (unos 120 MB, en /data) y lo configura. Solo funciona con una clave de API de Gemini (gemini_auth: api_key): desde junio de 2026 Google ya no atiende cuentas gratuitas ni Google AI Pro/Ultra en Gemini CLI; usa Antigravity para ellas. Desactivado = no se instala y se elimina una copia anterior (se conservan inicio de sesión y ajustes).
+      auth:
+        name: "Método de inicio de sesión de Gemini"
+        description: >-
+          `google`: inicia sesión con tu cuenta de Google (ejecuta `gemini` y sigue el enlace). `api_key`: usa la clave API de Gemini de abajo.
+      api_key:
+        name: "Clave API de Gemini"
+        description: >-
+          Clave API de Google AI Studio, usada cuando el método es `api_key`. Solo se guarda en las opciones del add-on, nunca en un archivo.
+      model:
+        name: "Modelo de Gemini"
+        description: >-
+          Modelo para Gemini CLI, p. ej. gemini-2.5-pro. Déjalo vacío para el predeterminado.
+      approval_mode:
+        name: "Modo de aprobación de Gemini"
+        description: >-
+          `default` pregunta antes de cada edición o comando, `auto_edit` aprueba ediciones de archivos automáticamente, `plan` es solo lectura.
+      auto_update:
+        name: "Actualización automática de Gemini CLI"
+        description: >-
+          Busca actualizaciones de Gemini CLI tras el inicio y las instala en segundo plano.
+      auto_launch:
+        name: "Iniciar Gemini CLI automáticamente"
+        description: >-
+          Abre Gemini CLI en su propia ventana de tmux (`gemini`) al iniciar el terminal. Cambia de ventana con Ctrl+b n.
+  sign_in:
+    name: "Iniciar sesión en el teléfono"
+    description: "Enlaces de inicio de sesión como notificaciones y códigos desde Home Assistant."
+    fields:
+      notify_in_ha:
+        name: "Enlaces de inicio de sesión como notificación"
+        description: >-
+          Cuando `claude`, `gemini` o `gh` muestran un enlace de inicio de sesión, se muestra como notificación clicable en Home Assistant (requiere persistencia de sesión).
+      push_to:
+        name: "Enviar enlaces de inicio de sesión a"
+        description: >-
+          Servicio de notificación opcional que también recibe el enlace, p. ej. notify.mobile_app_mi_telefono.
+      terminal_input:
+        name: "Entrada de texto desde Home Assistant"
+        description: >-
+          Escribe texto en el terminal desde Home Assistant: el botón "Code invoeren" de la notificación push o el evento ha_agents_type_text (p. ej. desde un campo de texto del panel).
+  advanced:
+    name: "Avanzado"
+    description: "Servidores MCP, Playwright, paquetes npm adicionales y tareas desde automatizaciones."
+    fields:
+      enable_mcp:
+        name: Habilitar MCP de Home Assistant
+        description: >-
+          Habilita el servidor MCP de Home Assistant para interacción directa con
+          entidades y servicios desde Claude Code. Permite que Claude consulte
+          estados, llame servicios e interactúe con tu hogar inteligente.
+      enable_playwright_mcp:
+        name: Habilitar MCP Playwright
+        description: >-
+          Habilita el servidor MCP Playwright para automatización del navegador. Requiere
+          el add-on "Playwright Browser" instalado y ejecutándose. Permite que Claude
+          navegue páginas web, complete formularios, haga clic en elementos y tome
+          capturas de pantalla.
+      playwright_cdp_host:
+        name: Host CDP de Playwright
+        description: >-
+          Nombre del host del add-on Playwright Browser para conexión CDP. Deja vacío
+          para el predeterminado (playwright-browser). Si la conexión falla, verifica el
+          nombre del host del contenedor Playwright Browser (ej: 1016f397-playwright-browser).
+      extra_npm_packages:
+        name: Paquetes npm Adicionales
+        description: >-
+          Especificaciones de paquetes npm (p. ej. "@modelcontextprotocol/server-filesystem"
+          o "some-mcp@1.4.2") que se instalan en cada inicio del add-on en un directorio
+          persistente del volumen de HA, por lo que sobreviven a actualizaciones y
+          reconstrucciones del add-on. Úsalo para añadir servidores MCP personalizados
+          sin bifurcar el add-on.
+      task_runner_enabled:
+        name: "Tareas desde Home Assistant (hassio.addon_stdin)"
+        description: >-
+          Permite que las automatizaciones envíen una tarea a Claude con la acción `hassio.addon_stdin` (se ejecuta sin interfaz como root). Desactivado salvo que lo uses.
+      default_task_model:
+        name: Modelo predeterminado de tarea
+        description: >-
+          Modelo usado por las ejecuciones headless lanzadas desde automatizaciones
+          cuando la tarea no especifica uno. Dejar vacio para usar el valor
+          predeterminado de Claude Code.
+      default_task_allowed_tools:
+        name: Herramientas permitidas por defecto en tareas
+        description: >-
+          Permisos de herramientas concedidos a las ejecuciones headless cuando la
+          tarea no trae su propia lista. Las ejecuciones headless no pueden
+          responder a solicitudes de permiso, asi que todo lo que no este permitido
+          aqui (o en la tarea) se deniega.
+      task_max_runtime_minutes:
+        name: Tiempo maximo de ejecucion (minutos)
+        description: Las ejecuciones headless se terminan despues de estos minutos.
 network:
   7681/tcp: Terminal Web (ttyd)
+

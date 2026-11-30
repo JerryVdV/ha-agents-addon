@@ -72,3 +72,17 @@ new installs on the next repository refresh.
 - To pick up config.yaml changes: uninstall/reinstall or bump version and update
 - Base images use s6-overlay v3 - be careful with init configuration
 - `init: true` uses Docker's tini, `init: false` uses s6-overlay's /init
+
+## Adding an option
+
+Options live in sections (`terminal`, `claude`, `antigravity`, `gemini`, `sign_in`,
+`advanced`) in `ha_agents/config.yaml`; addon-start flattens them (`OPTIONS_FLATTEN_JQ`) to
+the flat names the scripts use. For a new option:
+
+1. Add it to its section under `options:` **and** `schema:`. Make the schema type
+   optional (`bool?`, `str?`, `list(a|b)?`): the Supervisor validates a save against the
+   *store* version, so a required new option makes "Save" fail for everyone who has not
+   updated yet ("Missing option ...").
+2. Add it to `OPTIONS_FLATTEN_JQ` (and `OPTIONS_NEST_JQ` only if it replaces an old flat key).
+3. Translate it in all `translations/*.yaml` under the section's `fields:`.
+

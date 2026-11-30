@@ -72,6 +72,53 @@ ensure_json_object() {
   echo '{}' > "$file"
 }
 
+# ---------------------------------------------------------------- options in sections (0.15.0)
+
+# The options page groups the options in sections (terminal, claude, antigravity, gemini,
+# sign_in, advanced). The rest of this script and stdin-runner use the flat names they always
+# had, so the sectioned options.json is flattened once at start (a flat file is used as is).
+OPTIONS_SECTIONS_JQ='has("terminal") or has("claude") or has("antigravity") or has("gemini") or has("sign_in") or has("advanced")'
+OPTIONS_FLATTEN_JQ='{start_menu: .terminal.start_menu, terminal_font_size: .terminal.font_size, terminal_theme: .terminal.theme, working_directory: .terminal.working_directory, session_persistence: .terminal.session_persistence, claude_enabled: .claude.enabled, auto_launch_claude: .claude.auto_launch, claude_update_channel: .claude.update_channel, auto_update_claude: .claude.auto_update, enable_remote_control: .claude.remote_control, remote_control_server: .claude.remote_control_server, remote_control_permission_mode: .claude.remote_control_permission_mode, remote_control_session_prefix: .claude.remote_control_session_prefix, antigravity_enabled: .antigravity.enabled, auto_launch_antigravity: .antigravity.auto_launch, antigravity_remote_control: .antigravity.remote_control, antigravity_instance_name: .antigravity.instance_name, gemini_enabled: .gemini.enabled, gemini_auth: .gemini.auth, gemini_api_key: .gemini.api_key, gemini_model: .gemini.model, gemini_approval_mode: .gemini.approval_mode, auto_update_gemini: .gemini.auto_update, auto_launch_gemini: .gemini.auto_launch, login_link_notify: .sign_in.notify_in_ha, login_notify_service: .sign_in.push_to, terminal_input: .sign_in.terminal_input, enable_mcp: .advanced.enable_mcp, enable_playwright_mcp: .advanced.enable_playwright_mcp, playwright_cdp_host: .advanced.playwright_cdp_host, extra_npm_packages: .advanced.extra_npm_packages, task_runner_enabled: .advanced.task_runner_enabled, default_task_model: .advanced.default_task_model, default_task_allowed_tools: .advanced.default_task_allowed_tools, task_max_runtime_minutes: .advanced.task_max_runtime_minutes} | with_entries(select(.value != null))'
+OPTIONS_OLD_KEYS_JQ='has("start_menu") or has("terminal_font_size") or has("terminal_theme") or has("working_directory") or has("session_persistence") or has("claude_enabled") or has("auto_launch_claude") or has("claude_update_channel") or has("auto_update_claude") or has("enable_remote_control") or has("remote_control_server") or has("remote_control_permission_mode") or has("remote_control_session_prefix") or has("antigravity_enabled") or has("auto_launch_antigravity") or has("antigravity_remote_control") or has("antigravity_instance_name") or has("gemini_enabled") or has("gemini_auth") or has("gemini_api_key") or has("gemini_model") or has("gemini_approval_mode") or has("auto_update_gemini") or has("auto_launch_gemini") or has("login_link_notify") or has("login_notify_service") or has("terminal_input") or has("enable_mcp") or has("enable_playwright_mcp") or has("playwright_cdp_host") or has("extra_npm_packages") or has("task_runner_enabled") or has("default_task_model") or has("default_task_allowed_tools") or has("task_max_runtime_minutes")'
+OPTIONS_NEST_JQ='(if $cur | has("start_menu") then .terminal.start_menu = $cur.start_menu else . end) | (if $cur | has("terminal_font_size") then .terminal.font_size = $cur.terminal_font_size else . end) | (if $cur | has("terminal_theme") then .terminal.theme = $cur.terminal_theme else . end) | (if $cur | has("working_directory") then .terminal.working_directory = $cur.working_directory else . end) | (if $cur | has("session_persistence") then .terminal.session_persistence = $cur.session_persistence else . end) | (if $cur | has("claude_enabled") then .claude.enabled = $cur.claude_enabled else . end) | (if $cur | has("auto_launch_claude") then .claude.auto_launch = $cur.auto_launch_claude else . end) | (if $cur | has("claude_update_channel") then .claude.update_channel = $cur.claude_update_channel else . end) | (if $cur | has("auto_update_claude") then .claude.auto_update = $cur.auto_update_claude else . end) | (if $cur | has("enable_remote_control") then .claude.remote_control = $cur.enable_remote_control else . end) | (if $cur | has("remote_control_server") then .claude.remote_control_server = $cur.remote_control_server else . end) | (if $cur | has("remote_control_permission_mode") then .claude.remote_control_permission_mode = $cur.remote_control_permission_mode else . end) | (if $cur | has("remote_control_session_prefix") then .claude.remote_control_session_prefix = $cur.remote_control_session_prefix else . end) | (if $cur | has("antigravity_enabled") then .antigravity.enabled = $cur.antigravity_enabled else . end) | (if $cur | has("auto_launch_antigravity") then .antigravity.auto_launch = $cur.auto_launch_antigravity else . end) | (if $cur | has("antigravity_remote_control") then .antigravity.remote_control = $cur.antigravity_remote_control else . end) | (if $cur | has("antigravity_instance_name") then .antigravity.instance_name = $cur.antigravity_instance_name else . end) | (if $cur | has("gemini_enabled") then .gemini.enabled = $cur.gemini_enabled else . end) | (if $cur | has("gemini_auth") then .gemini.auth = $cur.gemini_auth else . end) | (if $cur | has("gemini_api_key") then .gemini.api_key = $cur.gemini_api_key else . end) | (if $cur | has("gemini_model") then .gemini.model = $cur.gemini_model else . end) | (if $cur | has("gemini_approval_mode") then .gemini.approval_mode = $cur.gemini_approval_mode else . end) | (if $cur | has("auto_update_gemini") then .gemini.auto_update = $cur.auto_update_gemini else . end) | (if $cur | has("auto_launch_gemini") then .gemini.auto_launch = $cur.auto_launch_gemini else . end) | (if $cur | has("login_link_notify") then .sign_in.notify_in_ha = $cur.login_link_notify else . end) | (if $cur | has("login_notify_service") then .sign_in.push_to = $cur.login_notify_service else . end) | (if $cur | has("terminal_input") then .sign_in.terminal_input = $cur.terminal_input else . end) | (if $cur | has("enable_mcp") then .advanced.enable_mcp = $cur.enable_mcp else . end) | (if $cur | has("enable_playwright_mcp") then .advanced.enable_playwright_mcp = $cur.enable_playwright_mcp else . end) | (if $cur | has("playwright_cdp_host") then .advanced.playwright_cdp_host = $cur.playwright_cdp_host else . end) | (if $cur | has("extra_npm_packages") then .advanced.extra_npm_packages = $cur.extra_npm_packages else . end) | (if $cur | has("task_runner_enabled") then .advanced.task_runner_enabled = $cur.task_runner_enabled else . end) | (if $cur | has("default_task_model") then .advanced.default_task_model = $cur.default_task_model else . end) | (if $cur | has("default_task_allowed_tools") then .advanced.default_task_allowed_tools = $cur.default_task_allowed_tools else . end) | (if $cur | has("task_max_runtime_minutes") then .advanced.task_max_runtime_minutes = $cur.task_max_runtime_minutes else . end)'
+
+flatten_options() { # <options.json> -> flat JSON on stdout
+  jq "if ($OPTIONS_SECTIONS_JQ) then ($OPTIONS_FLATTEN_JQ) else . end" "$1"
+}
+
+# migrate_options: before 0.15.0 the options were flat. The Supervisor keeps the stored values
+# (it only ignores keys the new schema lacks), so read them once, put them into their new
+# sections and save; the owner's choices carry over. Returns the migrated options on stdout.
+migrate_options() {
+  local cur new
+  # Only for the add-on's own options file (tests point OPTIONS_FILE elsewhere and may set
+  # OPTIONS_MIGRATE=1 together with a fake SUPERVISOR_URL).
+  [ "$OPTIONS_FILE" = /data/options.json ] || [ "${OPTIONS_MIGRATE:-0}" = 1 ] || return 1
+  cur=$(curl -sf -m 10 -H @- "${SUPERVISOR_URL:-http://supervisor}/addons/self/info" \
+          <<< "Authorization: Bearer ${SUPERVISOR_TOKEN:-}" | jq -c '.data.options // empty') || return 1
+  [ -n "$cur" ] && jq -e "$OPTIONS_OLD_KEYS_JQ" > /dev/null <<< "$cur" || return 1
+  new=$(jq -c --argjson cur "$cur" "$OPTIONS_NEST_JQ" "$OPTIONS_FILE") || return 1
+  if curl -sf -m 10 -X POST -H @- -H "Content-Type: application/json" \
+       -d "$(jq -c '{options: .}' <<< "$new")" "${SUPERVISOR_URL:-http://supervisor}/addons/self/options" \
+       > /dev/null <<< "Authorization: Bearer ${SUPERVISOR_TOKEN:-}"; then
+    log "Options moved into the new sections (your settings were kept)" >&2
+  else
+    warn "Could not save the options in their new sections; using your previous values for now" >&2
+  fi
+  echo "$new"
+}
+
+prepare_options() {
+  local raw=$OPTIONS_FILE flat="$RUN_DIR/options.flat.json" migrated
+  mkdir -p "$RUN_DIR"
+  if migrated=$(migrate_options) && [ -n "$migrated" ]; then
+    raw="$RUN_DIR/options.sections.json"; (umask 077; echo "$migrated" > "$raw")
+  fi
+  (umask 077; flatten_options "$raw" > "$flat.tmp") && mv -f "$flat.tmp" "$flat" || return 1
+  OPTIONS_FILE=$flat
+  export STDIN_RUNNER_OPTIONS=$flat
+}
+
 # ---------------------------------------------------------------- persistence (S03)
 
 migrate_legacy() {
@@ -543,6 +590,7 @@ start_stdin_runner() { /usr/local/bin/stdin-runner.sh <&0 & }
 # ---------------------------------------------------------------- main
 
 main() {
+  step "options" prepare_options
   export HA_TOKEN="${SUPERVISOR_TOKEN:-}" HA_URL="http://supervisor/core"
   # Updates are handled here (into /data/npm-cli); Claude's own updater would write to the
   # read-only image.
