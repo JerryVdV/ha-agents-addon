@@ -269,6 +269,8 @@ Then: `action: script.claude_agent` with `prompt:` / `run_id:` data.
 | `gemini_enabled` | Gemini CLI, **only with a Gemini API key** (`gemini_auth: api_key`). Installed into `/data` (~120 MB) when on; off = removed (sign-in kept) | false |
 | `task_runner_enabled` | Accept tasks from automations via `hassio.addon_stdin` (see *Headless Runs*). Runs as root; off unless you use it | false |
 | `auto_launch_claude` | Start Claude Code automatically when the terminal opens: `off` (plain shell), `new` (fresh session), or `continue` (resume the last session). Exiting Claude drops you into a shell | off |
+| `auto_launch_gemini` | Open Gemini CLI in its own tab when the terminal starts (needs `gemini_enabled`) | false |
+| `auto_launch_antigravity` | Open Antigravity in its own tab when the terminal starts (needs `antigravity_enabled`). On the first start the tab waits until it is downloaded | false |
 | `enable_remote_control` | View and steer the session from claude.ai/code or the Claude mobile app. See the security note below | false |
 | `remote_control_session_prefix` | Prefix for auto-generated Remote Control session names | HomeAssistant |
 | `extra_npm_packages` | List of npm package specs, installed in the background into `/data/npm-extra` (private to the add-on, persistent) whenever the list changes. Bin dir is at the end of `PATH`. Use to add custom MCP servers without forking the Dockerfile. | `[]` |

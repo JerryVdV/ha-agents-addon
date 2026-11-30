@@ -137,6 +137,10 @@ configuration:
     name: "Lancer Gemini CLI automatiquement"
     description: >-
       Ouvre Gemini CLI dans sa propre fenêtre tmux (`gemini`) au démarrage du terminal. Changez de fenêtre avec Ctrl+b n.
+  auto_launch_antigravity:
+    name: "Démarrer Antigravity automatiquement"
+    description: >-
+      Ouvre Antigravity dans son propre onglet (`agy`) au démarrage du terminal (nécessite antigravity_enabled). Au premier démarrage, l'onglet attend la fin du téléchargement.
   claude_enabled:
     name: "Claude Code"
     description: >-

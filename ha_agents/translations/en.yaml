@@ -132,6 +132,10 @@ configuration:
     name: "Auto-launch Gemini CLI"
     description: >-
       Open Gemini CLI in its own tmux window (`gemini`) when the terminal starts. Switch windows with Ctrl+b n.
+  auto_launch_antigravity:
+    name: "Start Antigravity automatically"
+    description: >-
+      Open Antigravity in its own tab (`agy`) when the terminal starts (needs antigravity_enabled). On the first start the tab waits until it is downloaded.
   claude_enabled:
     name: "Claude Code"
     description: >-

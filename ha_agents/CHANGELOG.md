@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.11.0] - 2026-11-30
+
+### Added
+- **`auto_launch_antigravity`**: open Antigravity in its own tab when the terminal starts,
+  like `auto_launch_gemini` (both need their agent switched on).
+
+### Changed
+- Auto-launched agents that are still downloading on the first start now **wait** in their
+  tab ("wordt nog gedownload") instead of being skipped; this includes Claude.
+- Without `auto_launch_claude`, the first window is the agent menu (when `start_menu` is
+  on) also when Gemini or Antigravity are auto-launched in their own tabs.
+
 ## [0.10.0] - 2026-11-30
 
 ### Changed

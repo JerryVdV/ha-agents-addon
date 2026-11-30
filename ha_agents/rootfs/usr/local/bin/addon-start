@@ -431,9 +431,10 @@ working_dir() {
 # The first tmux window gets a fixed name (menu/claude/shell): the tab bar shows window
 # names and agent-menu finds windows by name.
 shell_command() {
-  local persist=$1 claude=$2 wd=$3 gemini=${4:-false} menu=${5:-false} first="bash --login" name=shell
-  if [ "$claude" != off ] || [ "$gemini" = true ]; then
-    first=/usr/local/bin/agent-launch; [ "$claude" != off ] && name=claude || name=shell
+  local persist=$1 claude=$2 wd=$3 gemini=${4:-false} menu=${5:-false} agy=${6:-false} first="bash --login" name=shell
+  if [ "$claude" != off ] || [ "$gemini" = true ] || [ "$agy" = true ]; then
+    first=/usr/local/bin/agent-launch
+    if [ "$claude" != off ]; then name=claude; elif [ "$menu" = true ]; then name=menu; else name=shell; fi
   elif [ "$menu" = true ]; then first=/usr/local/bin/agent-menu; name=menu; fi
   if [ "$persist" = true ]; then
     if [ "$first" = "bash --login" ]; then echo "tmux new-session -A -s claude -n $name -c $wd"
@@ -547,17 +548,20 @@ main() {
   local wd persist autolaunch remote rcserver flags="" rc_later=false
   wd=$(working_dir)
   persist=$(opt_bool session_persistence true)
-  autolaunch=$(opt '.auto_launch_claude // "off"'); [ "$claude_ok" = true ] || autolaunch=off
+  autolaunch=$(opt '.auto_launch_claude // "off"'); [ "$CLAUDE_ENABLED" = true ] || autolaunch=off
   remote=$(opt_bool enable_remote_control false); rcserver=$(opt_bool remote_control_server false)
   [ "$remote" = true ] && flags="--remote-control"
   case "$autolaunch" in continue) AUTO_LAUNCH_ARGS="--continue $flags" ;; new) AUTO_LAUNCH_ARGS="$flags" ;; *) AUTO_LAUNCH_ARGS="" ;; esac
   export CLAUDE_FLAGS="$flags" AUTO_LAUNCH_ARGS
   local gemini_launch; gemini_launch=$(opt_bool auto_launch_gemini false)
   [ "$(opt_bool gemini_enabled false)" = true ] || gemini_launch=false
-  export AUTO_LAUNCH_CLAUDE="$autolaunch" AUTO_LAUNCH_GEMINI="$gemini_launch"
+  local agy_launch; agy_launch=$(opt_bool auto_launch_antigravity false)
+  [ "$(opt_bool antigravity_enabled true)" = true ] || agy_launch=false
+  export AUTO_LAUNCH_CLAUDE="$autolaunch" AUTO_LAUNCH_GEMINI="$gemini_launch" AUTO_LAUNCH_AGY="$agy_launch"
   export GEMINI_ENABLED; GEMINI_ENABLED=$(opt_bool gemini_enabled false)
   local menu; menu=$(opt_bool start_menu true)
-  log "Auto-launch: claude=$autolaunch gemini=$gemini_launch"
+  export START_MENU="$menu"
+  log "Auto-launch: claude=$autolaunch gemini=$gemini_launch antigravity=$agy_launch"
   [ "$remote" = true ] && export CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX="$(opt '.remote_control_session_prefix // "HomeAssistant"')"
   if [ "$rcserver" = true ]; then
     if [ "$remote" != true ]; then warn "remote_control_server requires enable_remote_control - server not started"
@@ -572,7 +576,7 @@ main() {
   step "terminal input" start_terminal_input "$persist"
   background_jobs "$claude_ok" "$rc_later" "$wd"
   step "ingress front" start_ingress_front
-  start_terminal "$wd" "$(shell_command "$persist" "$autolaunch" "$wd" "$gemini_launch" "$menu")"
+  start_terminal "$wd" "$(shell_command "$persist" "$autolaunch" "$wd" "$gemini_launch" "$menu" "$agy_launch")"
 }
 
 [ "${ADDON_START_NO_MAIN:-0}" = 1 ] || main "$@"

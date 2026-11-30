@@ -266,9 +266,12 @@ class TestAddonStart(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("TERMINAL", r.stdout)
         self.assertIn("BACKGROUND false", r.stdout)
-        # a dead CLI disables auto-launch and the Remote Control server
-        self.assertNotIn("agent-launch", r.stdout)
+        # Claude not installed yet: auto-launch still opens (its tab waits for the download);
+        # the Remote Control server is deferred to the background install
+        self.assertIn("-n claude", r.stdout)
+        self.assertIn("agent-launch", r.stdout)
         self.assertNotIn("RCSERVER", r.stdout)
+        self.assertIn("starts once Claude Code is installed", r.stdout)
 
     def test_terminal_starts_when_a_step_fails(self):
         r = self.stubbed_main("configure_mcp() { return 1; }; setup_persistence() { return 7; }")
@@ -308,7 +311,7 @@ class TestAddonStart(unittest.TestCase):
     def test_gemini_auto_launch_exported(self):
         self.options({"auto_launch_gemini": True, "gemini_enabled": True})
         r = self.stubbed_main('export CLI_VERSION=2.5.0; start_terminal() { echo "G=$AUTO_LAUNCH_GEMINI C=$AUTO_LAUNCH_CLAUDE cmd=$2"; exit 0; }')
-        self.assertIn("G=true C=off cmd=tmux new-session -A -s claude -n shell -c /homeassistant /usr/local/bin/agent-launch", r.stdout)
+        self.assertIn("G=true C=off cmd=tmux new-session -A -s claude -n menu -c /homeassistant /usr/local/bin/agent-launch", r.stdout)
 
     def test_missing_working_directory_falls_back(self):
         self.options({"working_directory": "/does/not/exist"})
