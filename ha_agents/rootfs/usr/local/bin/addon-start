@@ -103,6 +103,10 @@ setup_persistence() {
   link "$CLAUDE_JSON" "$HOME_DIR/.claude.json"
   link "$DATA_DIR/gh" "$HOME_DIR/.config/gh"
   link "$GEMINI_DIR" "$HOME_DIR/.gemini"
+  # Antigravity keeps its sign-in token in ~/.gemini (above) but also a small credential-scope
+  # marker in ~/.config/antigravity, which would otherwise be lost with every new container.
+  mkdir -p "$GEMINI_DIR/antigravity-config" && chmod 700 "$GEMINI_DIR/antigravity-config"
+  link "$GEMINI_DIR/antigravity-config" "$HOME_DIR/.config/antigravity"
   [ -f "$ADDON_CLAUDE_MD" ] && cp -f "$ADDON_CLAUDE_MD" "$CLAUDE_DIR/CLAUDE.md"
   touch "$CLAUDE_DIR/CLAUDE.user.md"
   chmod 600 "$CLAUDE_JSON" 2>/dev/null || true
