@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.12.1] - 2026-11-30
+
+### Fixed
+- Antigravity sign-in survives restarts and updates completely: besides its token (already
+  in `/data/gemini/antigravity-cli`), agy writes a credential-scope marker to
+  `~/.config/antigravity`, which now also lives in `/data`.
+- AppArmor allows the small launcher scripts agy writes to
+  `/data/gemini/antigravity-cli/bin` (e.g. `agentapi`).
+
 ## [0.12.0] - 2026-11-30
 
 ### Fixed

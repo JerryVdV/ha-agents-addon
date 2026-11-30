@@ -100,6 +100,7 @@ class TestAddonStart(unittest.TestCase):
         self.run_bash("setup_persistence")
         for path, target in [(".claude", "claude"), (".claude.json", "claude/.claude.json"),
                              (".config/claude-code", "claude/config"), (".config/gh", "gh"),
+                             (".config/antigravity", "gemini/antigravity-config"),
                              (".gemini", "gemini")]:
             p = self.home / path
             self.assertTrue(p.is_symlink(), path)

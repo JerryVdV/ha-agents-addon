@@ -49,6 +49,8 @@ profile ha_agents flags=(attach_disconnected,mediate_deleted) {
   # Antigravity CLI: downloaded at runtime (proprietary, not in the image) and
   # self-updating, so its directory must be writable and executable.
   /data/agy/** rwixmk,
+  # agy writes small launcher scripts here (e.g. bin/agentapi -> /data/agy/bin/agy) and runs them.
+  /data/gemini/antigravity-cli/bin/** rwixmk,
 
   # Home Assistant config - main working directory
   /homeassistant/ r,
