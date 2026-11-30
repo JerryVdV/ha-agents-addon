@@ -81,6 +81,19 @@ class TestLoginLinkWatcher(unittest.TestCase):
         self.assertIn(["GitHub", "https://github.com/login/device", "%7", "4AB7-4529"], rows)
         self.assertEqual(len(rows), 3, r.stdout)
 
+    def test_link_broken_over_rows_by_the_program_is_joined(self):
+        # Antigravity breaks its sign-in link over rows itself (not tmux soft wraps).
+        url = ("https://accounts.google.com/o/oauth2/auth?access_type=offline&client_id=107.apps."
+               "googleusercontent.com&redirect_uri=https%3A%2F%2Fantigravity.google%2Foauth-callback"
+               "&response_type=code&state=abc")
+        rows = [url[i:i + 40] for i in range(0, len(url), 40)]
+        screen = ("Your browser should open automatically. If not:\n\n"
+                  + "\n".join(" " + r + "   " for r in rows)
+                  + "\n\n If you aren't automatically redirected, paste the authorization code below:\n")
+        r = self.run_watcher("links_in_panes", screen)
+        rows_out = [line.split("\t") for line in r.stdout.splitlines() if line]
+        self.assertEqual(rows_out, [["Antigravity (Google)", url, "%7", ""]], r.stdout)
+
     def test_new_link_creates_notification_once(self):
         r = self.run_watcher("check_once; check_once; echo RC=$?", f"text\n{CLAUDE_URL}\n")
         self.assertIn("RC=1", r.stdout)   # second check: nothing new
