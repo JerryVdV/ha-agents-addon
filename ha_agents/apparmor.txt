@@ -81,6 +81,9 @@ profile ha_agents flags=(attach_disconnected,mediate_deleted) {
   /root/ r,
   /root/** rwk,
   /tmp/** rwk,
+  # SQLite's first choice for temp files (Codex's state DB migrations need one).
+  /var/tmp/ r,
+  /var/tmp/** rwk,
 
   # Node.js modules
   /usr/lib/node_modules/** ixmr,

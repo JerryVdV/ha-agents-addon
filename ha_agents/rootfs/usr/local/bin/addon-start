@@ -811,6 +811,9 @@ main() {
   # Updates are handled here (into /data/npm-cli); Claude's own updater would write to the
   # read-only image.
   export DISABLE_AUTOUPDATER=1
+  # SQLite puts temp files in /var/tmp first; the AppArmor profile had no rule for it, so
+  # Codex failed with "unable to open database file" in a migration. Point it at /tmp.
+  export SQLITE_TMPDIR=/tmp
   export PATH="$NPM_CLI/bin:$AGY_DIR/bin:$CODEX_DIR/bin:$PATH:$NPM_EXTRA/bin"
 
   step "persistent storage" migrate_legacy
