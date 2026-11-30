@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.4] - 2026-11-30
+
+### Changed
+- **Refined app icon** (`icon.png` / `logo.png`): sleek glassmorphic smart-home AI house
+  with luminous cyan circuit eyes and three AI sparkles above the roof (Claude, HA, Gemini).
+- **Sidebar icon** changed to `mdi:creation` to match the AI sparkles theme.
+
 ## [0.15.3] - 2026-11-30
 
 ### Changed
