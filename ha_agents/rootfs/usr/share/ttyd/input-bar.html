@@ -1,4 +1,4 @@
-<!-- HA Agents: "⇅ Toetsen" (keys a phone lacks) and "⌨ Invoeren" - a normal text field above the terminal, because the
+<!-- HA Agents: "⇅ Keys" (keys a phone lacks) and "⌨ Input" - a normal text field above the terminal, because the
      browser terminal (xterm.js) has no paste menu on phones. Long-press in the field to
      paste, then send: the text is typed into the active tab (agent, sign-in tab, shell).
      Inserted into ttyd's index.html at build time (see Dockerfile). -->
@@ -31,7 +31,7 @@
 // so the bar is added after the app has rendered.
 window.addEventListener('load', function () { setTimeout(function () {
   var host = document.createElement('div');
-  host.innerHTML = '<div id="hag-tools"><button id="hag-keys-btn" type="button" aria-label="Toetsen">⇅ Toetsen</button><button id="hag-btn" type="button" aria-label="Tekst invoeren">⌨ Invoeren</button></div> <div id="hag-keys" role="toolbar" aria-label="Toetsen die de telefoon mist"></div> <div id="hag-panel" role="dialog" aria-label="Tekst naar de terminal"> <input id="hag-text" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Plak of typ hier (bijv. een inlogcode)"> <div id="hag-row"> <button id="hag-send" type="button">Verstuur ⏎</button> <button id="hag-send-noenter" type="button">Zonder Enter</button> <button id="hag-cancel" type="button">Sluiten</button> </div> <div id="hag-hint">Gaat naar het actieve tabblad. Tip: kies eerst het juiste tabblad onderin.</div> </div>';
+  host.innerHTML = '<div id="hag-tools"><button id="hag-keys-btn" type="button" aria-label="Keys">⇅ Keys</button><button id="hag-btn" type="button" aria-label="Type text">⌨ Input</button></div> <div id="hag-keys" role="toolbar" aria-label="Keys a phone keyboard lacks"></div> <div id="hag-panel" role="dialog" aria-label="Text to the terminal"> <input id="hag-text" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste or type here (e.g. a sign-in code)"> <div id="hag-row"> <button id="hag-send" type="button">Send ⏎</button> <button id="hag-send-noenter" type="button">Without Enter</button> <button id="hag-cancel" type="button">Close</button> </div> <div id="hag-hint">Goes to the active tab. Tip: pick the right tab at the bottom first.</div> </div>';
   document.body.appendChild(host);
   var btn = document.getElementById('hag-btn'), panel = document.getElementById('hag-panel'),
       text = document.getElementById('hag-text');
@@ -51,7 +51,7 @@ window.addEventListener('load', function () { setTimeout(function () {
   }
   btn.addEventListener('click', function () { panel.classList.add('open'); text.focus(); });
 
-  // "⇅ Toetsen": keys a phone keyboard lacks, for menus and prompts of the agents (pick an
+  // "⇅ Keys": keys a phone keyboard lacks, for menus and prompts of the agents (pick an
   // option with ↑/↓ and ⏎, Esc to cancel, ⇧Tab to switch modes, Ctrl+O to expand details).
   // Arrows follow the terminal's cursor-key mode (CSI or SS3), as a real keyboard would.
   var keys = document.getElementById('hag-keys');

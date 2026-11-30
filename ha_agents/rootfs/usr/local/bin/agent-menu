@@ -14,41 +14,41 @@ LOCAL_ENABLED="${LOCAL_ENABLED:-false}"
 
 draw_menu() {
   printf '\033[2J\033[H'
-  printf '\n  \033[1;36mHA Agents\033[0m — kies een agent\n\n'
+  printf '\n  \033[1;36mHA Agents\033[0m — choose an agent\n\n'
   if [ "$CLAUDE_ENABLED" = true ]; then
     printf '  \033[1m1\033[0m  Claude Code\n'
-    printf '  \033[1m2\033[0m  Claude Code – vorige sessie hervatten\n'
+    printf '  \033[1m2\033[0m  Claude Code – resume last session\n'
   fi
   if [ "$GEMINI_ENABLED" = true ]; then
     printf '  \033[1m3\033[0m  Gemini CLI\n'
-    printf '  \033[1m4\033[0m  Gemini CLI – vorige sessie hervatten\n'
+    printf '  \033[1m4\033[0m  Gemini CLI – resume last session\n'
   fi
   if [ "$AGY_ENABLED" = true ]; then
-    printf '  \033[1m7\033[0m  Antigravity (Google, met je AI Pro/Ultra-abonnement)\n'
-    printf '  \033[1m8\033[0m  Antigravity – vorige sessie hervatten\n'
+    printf '  \033[1m7\033[0m  Antigravity (Google account / AI Pro / Ultra)\n'
+    printf '  \033[1m8\033[0m  Antigravity – resume last session\n'
   fi
   if [ "$CODEX_ENABLED" = true ]; then
-    printf '  \033[1m9\033[0m  Codex CLI (OpenAI, ChatGPT-abonnement of API-key)\n'
-    printf '  \033[1m0\033[0m  Codex CLI – vorige sessie hervatten\n'
+    printf '  \033[1m9\033[0m  Codex CLI (OpenAI, ChatGPT plan or API key)\n'
+    printf '  \033[1m0\033[0m  Codex CLI – resume last session\n'
   fi
   if [ "$LOCAL_ENABLED" = true ]; then
-    printf '  \033[1ml\033[0m  Lokale agent (LM Studio / Ollama)\n'
-    printf '  \033[1mr\033[0m  Lokale agent – vorige sessie hervatten\n'
+    printf '  \033[1ml\033[0m  Local agent (LM Studio / Ollama)\n'
+    printf '  \033[1mr\033[0m  Local agent – resume last session\n'
   fi
   printf '  \033[1m5\033[0m  Terminal (shell)\n'
   if [ -s "${LOGIN_LINK_CURRENT:-/tmp/ha-agents/login-link.current}" ]; then
-    printf '  \033[1;33m6  🔑 Inloglink openen – een agent wacht op inloggen\033[0m\n\n'
+    printf '  \033[1;33m6  🔑 Open sign-in link – an agent is waiting\033[0m\n\n'
   else
-    printf '  \033[1m6\033[0m  Inloglink openen\n\n'
+    printf '  \033[1m6\033[0m  Open sign-in link\n\n'
   fi
   if [ -n "${TMUX:-}" ]; then
-    printf '  \033[2mElke agent opent in een eigen tabblad en blijft doorlopen.\n'
-    printf '  Wisselen: tik op een tabblad onderin (of Alt+0 menu, Alt+1 Claude,\n'
-    printf '  Alt+2 Gemini, Alt+3 shell). Kies opnieuw om naar een open agent te gaan.\033[0m\n\n'
+    printf '  \033[2mEach agent opens in its own tab and keeps running.\n'
+    printf '  Switch: tap a tab at the bottom (or Alt+0 menu, Alt+1 Claude,\n'
+    printf '  Alt+2 Gemini, Alt+3 shell). Choose again to jump to a running agent.\033[0m\n\n'
   else
-    printf '  \033[2mStoppen met een agent (/exit of Ctrl+D) brengt je hier terug.\033[0m\n\n'
+    printf '  \033[2mLeaving an agent (/exit or Ctrl+D) brings you back here.\033[0m\n\n'
   fi
-  printf '  Kies: '
+  printf '  Choose: '
 }
 
 # open_window <name> <command...>: in tmux, jump to the window <name> when it exists,
@@ -69,23 +69,23 @@ run_choice() {
   case "$1" in
     1|""|2) [ "$CLAUDE_ENABLED" = true ] || return 1
             if ! command -v claude > /dev/null 2>&1; then
-              printf '\n  Claude Code wordt nog gedownload (eerste start, ~340 MB). Probeer het over een minuut opnieuw.\n'
+              printf '\n  Claude Code is still downloading (first start, ~340 MB). Try again in a minute.\n'
               sleep 3; return 0
             fi
             local -a cmd=(claude "${flags[@]}"); [ "$1" = 2 ] && cmd=(claude --continue "${flags[@]}")
             if [ -n "${TMUX:-}" ]; then open_window claude "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     3|4) [ "$GEMINI_ENABLED" = true ] || return 1
          if ! command -v gemini > /dev/null 2>&1; then
-           printf '\n  Gemini CLI wordt nog geïnstalleerd (eerste start). Probeer het over een minuut opnieuw.\n'
+           printf '\n  Gemini CLI is still installing (first start). Try again in a minute.\n'
            sleep 3; return 0
          fi
          local -a cmd=(agent-run gemini); [ "$1" = 4 ] && cmd=(agent-run gemini --resume latest)
          if [ -n "${TMUX:-}" ]; then open_window gemini "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     5|s|S) if [ -n "${TMUX:-}" ]; then open_window shell bash --login
-           else clear; echo "Typ 'exit' om terug te gaan naar het menu."; bash --login; fi ;;
+           else clear; echo "Type 'exit' to go back to the menu."; bash --login; fi ;;
     7|8) [ "$AGY_ENABLED" = true ] || return 1
          if ! command -v agy > /dev/null 2>&1; then
-           printf '\n  Antigravity wordt nog gedownload (eerste start). Probeer het over een minuut opnieuw.\n'
+           printf '\n  Antigravity is still downloading (first start). Try again in a minute.\n'
            sleep 3; return 0
          fi
          local -a aflags; read -ra aflags <<< "${AGY_FLAGS:-}"
@@ -93,20 +93,20 @@ run_choice() {
          if [ -n "${TMUX:-}" ]; then open_window agy "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     9|0) [ "$CODEX_ENABLED" = true ] || return 1
          if ! command -v codex > /dev/null 2>&1; then
-           printf '\n  Codex CLI wordt nog gedownload (eerste start). Probeer het over een minuut opnieuw.\n'
+           printf '\n  Codex CLI is still downloading (first start). Try again in a minute.\n'
            sleep 3; return 0
          fi
          local -a cmd=(agent-run codex); [ "$1" = 0 ] && cmd=(agent-run codex resume --last)
          if [ -n "${TMUX:-}" ]; then open_window codex "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
     l|L|r|R) [ "$LOCAL_ENABLED" = true ] || return 1
          if ! command -v codex > /dev/null 2>&1; then
-           printf '\n  Codex CLI (voor de lokale agent) wordt nog gedownload (eerste start). Probeer het over een minuut opnieuw.\n'
+           printf '\n  Codex CLI (for the local agent) is still downloading (first start). Try again in a minute.\n'
            sleep 3; return 0
          fi
          local -a cmd=(agent-run codex -p local)
          case "$1" in r|R) cmd=(agent-run codex -p local resume --last) ;; esac
-         if [ -n "${TMUX:-}" ]; then open_window lokaal "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
-    6) if [ -n "${TMUX:-}" ]; then open_window inloggen /usr/local/bin/login-link
+         if [ -n "${TMUX:-}" ]; then open_window local "${cmd[@]}"; else clear; "${cmd[@]}"; fi ;;
+    6) if [ -n "${TMUX:-}" ]; then open_window signin /usr/local/bin/login-link
        else clear; /usr/local/bin/login-link; fi ;;
     *) return 1 ;;
   esac

@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.16.1] - 2026-11-30
+
+### Fixed
+- **Local agent did not start** ("--profile `local` cannot be used while config.toml
+  contains legacy `[profiles.local]`"): current Codex wants a profile in its own file. The
+  add-on now writes `~/.codex/local.config.toml` (yours is kept once you remove its first
+  line) and uses `approval_policy = "on-request"` (`untrusted` no longer exists). Verified
+  on a device: `codex -p local` answers through LM Studio's Responses API and lists the
+  Home Assistant MCP server.
+- AppArmor: Codex may execute the helper links it creates in `~/.codex/tmp`.
+
+### Changed
+- **The terminal UI is English** (menu, tab bar, sign-in tab, ⇅ Keys / ⌨ Input buttons,
+  notifications), like the options page; tabs are named `local` and `signin`.
+
 ## [0.16.0] - 2026-11-30
 
 ### Added
@@ -12,7 +27,7 @@ All notable changes to this project will be documented in this file.
 - **Local LLM agent (LM Studio / Ollama)** (`local:` section, off by default): reuses the
   Codex CLI binary via a managed `[model_providers.local]` and `[profiles.local]` in
   `~/.codex/config.toml` (with `homeassistant` MCP and `AGENTS.md`), menu keys `l`/`r`,
-  own `lokaal` tab and auto-launch support. The local profile asks before every command
+  own `local` tab and auto-launch support. The local profile asks before every command
   that is not read-only (`approval_policy = "untrusted"`).
 
 ### Changed
@@ -96,7 +111,7 @@ All notable changes to this project will be documented in this file.
 ## [0.13.0] - 2026-11-30
 
 ### Added
-- **⇅ Toetsen** button in the web terminal (next to ⌨ Invoeren): a bar with the keys a
+- **⇅ Keys** button in the web terminal (next to ⌨ Input): a bar with the keys a
   phone keyboard lacks - Esc, Tab, ⇧Tab, ↑, ↓, ←, →, ⏎, Ctrl+C, Ctrl+O - sent to the
   active tab. Use it to pick options in the agents' menus and permission prompts, cancel
   with Esc, switch modes with ⇧Tab and expand details with Ctrl+O. Arrows follow the
@@ -195,10 +210,10 @@ All notable changes to this project will be documented in this file.
   longer rename the tab.
 
 - **Signing in without copying long links** (Claude, Gemini/Google, `gh auth login`):
-  when an agent waits for a sign-in, a yellow **🔑 Inloggen** appears in the tab bar (and
+  when an agent waits for a sign-in, a yellow **🔑 Sign in** appears in the tab bar (and
   menu option **6**). It opens a sign-in tab with the link as one tappable line (OSC 8
   hyperlink) and a field for the code, which is typed into the agent's own tab.
-- **⌨ Invoeren** button in the web terminal: a normal text field where a phone can paste
+- **⌨ Input** button in the web terminal: a normal text field where a phone can paste
   (the browser terminal has no paste menu); the text goes to the active tab.
 - The sign-in notification in Home Assistant now stays until the link is gone from the
   agent's screen (signed in or tab closed) instead of 15 minutes, so a push that arrives

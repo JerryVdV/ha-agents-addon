@@ -376,6 +376,7 @@ configure_codex() {
   mkdir -p "$CODEX_DIR"
   local f="$CODEX_DIR/config.toml" tmp user_tmp rc=0
   local mcp pw cmodel lenabled lprovider lurl lmodel lkey lname
+  local local_ok=false
   mcp=$(opt_bool enable_mcp true); pw=$(opt_bool enable_playwright_mcp false)
   cmodel=$(opt '.codex_model // ""')
   lenabled=$(opt_bool local_enabled false)
@@ -441,15 +442,7 @@ configure_codex() {
           [ -n "$lkey" ] && echo 'env_key = "LOCAL_LLM_API_KEY"'
           echo
         fi
-        if ! skip table profiles.local "[profiles.local]"; then
-          echo "[profiles.local]"
-          echo 'model_provider = "local"'
-          [ -n "$lmodel" ] && printf 'model = "%s"\n' "$(toml_escape "$lmodel")"
-          # A small local model runs here as root with Home Assistant access: it asks
-          # before every command that is not a known read-only one.
-          echo 'approval_policy = "untrusted"'
-          echo
-        fi
+        local_ok=true
       elif [ -n "$lurl" ]; then
         warn "local.base_url '$lurl' is not usable (http(s) URL without user:password, not the Supervisor); skipping local profile"
       else
@@ -459,6 +452,27 @@ configure_codex() {
     echo "# <<< HA-AGENTS MANAGED END <<<"
   } > "$tmp" && mv -f "$tmp" "$f" || { rm -f "$tmp" "$user_tmp"; unset -f skip; return 1; }
   rm -f "$user_tmp"; unset -f skip
+  # Codex >= 0.17x: a profile is its own file, ~/.codex/<name>.config.toml (a [profiles.*]
+  # table in config.toml makes `codex -p local` refuse to start). The file is ours while it
+  # carries our first line; remove that line to keep your own version.
+  local pf="$CODEX_DIR/local.config.toml" ptmp marker="# Managed by HA Agents (delete this line to keep your own changes)"
+  if [ "$local_ok" = true ]; then
+    if [ ! -e "$pf" ] || [ "$(head -1 "$pf")" = "$marker" ]; then
+      ptmp=$(mktemp "$pf.XXXXXX") || return 1
+      {
+        echo "$marker"
+        echo 'model_provider = "local"'
+        [ -n "$lmodel" ] && printf 'model = "%s"\n' "$(toml_escape "$lmodel")"
+        # A small local model runs here as root with Home Assistant access: it asks before
+        # commands that leave the sandbox instead of running everything unasked.
+        echo 'approval_policy = "on-request"'
+      } > "$ptmp" && mv -f "$ptmp" "$pf" || { rm -f "$ptmp"; return 1; }
+    else
+      log "Codex: your own local.config.toml is kept"
+    fi
+  elif [ -e "$pf" ] && [ "$(head -1 "$pf")" = "$marker" ]; then
+    rm -f "$pf"
+  fi
   log "Codex CLI configured (MCP: $mcp${cmodel:+, model: $cmodel}, local: $lenabled)"
 }
 

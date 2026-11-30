@@ -187,16 +187,17 @@ class TestCodexAndLocalConfig(unittest.TestCase):
         self.assertIn("OAI=none LOC=none", r.stdout, "keys are not exported to the whole terminal")
         cfg = (codex_dir / "config.toml").read_text()
         self.assertIn('model = "gpt-5-codex"', cfg)
-        self.assertIn('approval_policy = "untrusted"', cfg.split("[profiles.local]")[1],
-                      "the local model asks before commands")
+        profile = (codex_dir / "local.config.toml").read_text()
+        self.assertIn('model_provider = "local"', profile)
+        self.assertIn('model = "qwen3.5-coder"', profile)
+        self.assertIn('approval_policy = "on-request"', profile, "the local model asks first")
+        self.assertNotIn("[profiles.", cfg, "Codex refuses -p local with a legacy [profiles.local] table")
         self.assertIn("[mcp_servers.homeassistant]", cfg)
         self.assertIn('env_vars = ["HA_URL", "HA_TOKEN"]', cfg)
         self.assertIn("[model_providers.local]", cfg)
         self.assertIn('name = "LM Studio"', cfg)
         self.assertIn('base_url = "http://192.168.1.50:1234/v1"', cfg)
         self.assertIn('env_key = "LOCAL_LLM_API_KEY"', cfg)
-        self.assertIn("[profiles.local]", cfg)
-        self.assertIn('model = "qwen3.5-coder"', cfg)
         self.assertNotIn("sk-secret-openai", cfg)
         self.assertNotIn("local-secret-token", cfg)
 
@@ -262,14 +263,15 @@ class TestCodexAndLocalConfig(unittest.TestCase):
         codex_dir = self.data / "codex"
         codex_dir.mkdir(parents=True)
         (codex_dir / "config.toml").write_text(
-            'model = "eigen"\n\n[mcp_servers.homeassistant]\ncommand = "mijn-mcp"\n\n[profiles.local]\nmodel = "x"\n')
+            'model = "eigen"\n\n[mcp_servers.homeassistant]\ncommand = "mijn-mcp"\n')
+        (codex_dir / "local.config.toml").write_text('model_provider = "local"\nmodel = "mine"\n')
         opts = {"codex_enabled": True, "codex_model": "gpt-5", "enable_mcp": True, "local_enabled": True,
                 "local_base_url": "http://192.168.1.50:1234/v1", "local_model": "qwen"}
         r = self.run_bash(opts, "configure_codex")
         cfg = (codex_dir / "config.toml").read_text()
         self.assertEqual(cfg.count("[mcp_servers.homeassistant]"), 1)
-        self.assertEqual(cfg.count("[profiles.local]"), 1)
-        self.assertEqual(len([l for l in cfg.splitlines() if l.startswith("model = ")]), 2)  # top-level + own profile
+        self.assertEqual(len([l for l in cfg.splitlines() if l.startswith("model = ")]), 1)
+        self.assertIn('model = "mine"', (codex_dir / "local.config.toml").read_text(), "own profile file is kept")
         self.assertNotIn('model = "gpt-5"', cfg)
         self.assertIn('command = "mijn-mcp"', cfg)
         self.assertIn("[model_providers.local]", cfg)
@@ -312,7 +314,7 @@ class TestCodexAndLocalMenuAndLaunch(unittest.TestCase):
     def test_menu_hides_codex_and_local_by_default(self):
         r = self.run_menu("draw_menu; run_choice 9; echo rc9=$?; run_choice l; echo rcl=$?")
         self.assertNotIn("Codex CLI", r.stdout)
-        self.assertNotIn("Lokale agent", r.stdout)
+        self.assertNotIn("Local agent", r.stdout)
         self.assertIn("rc9=1", r.stdout)
         self.assertIn("rcl=1", r.stdout)
 
@@ -320,7 +322,7 @@ class TestCodexAndLocalMenuAndLaunch(unittest.TestCase):
         r = self.run_menu("draw_menu; run_choice 9; run_choice 0; run_choice l; run_choice r",
                           codex="true", local="true")
         self.assertIn("Codex CLI", r.stdout)
-        self.assertIn("Lokale agent", r.stdout)
+        self.assertIn("Local agent", r.stdout)
         self.assertIn("RUN codex\n", r.stdout)
         self.assertIn("RUN codex resume --last", r.stdout)
         self.assertIn("RUN codex -p local\n", r.stdout)
@@ -336,7 +338,7 @@ class TestCodexAndLocalMenuAndLaunch(unittest.TestCase):
         r = subprocess.run(["/bin/bash", "-c", f"source '{LAUNCH}'\n{body}"], env=env,
                            capture_output=True, text=True, timeout=30, check=False)
         self.assertIn("TAB codex codex Codex CLI agent-run codex", r.stdout)
-        self.assertIn("TAB lokaal codex Lokale agent agent-run codex -p local", r.stdout)
+        self.assertIn("TAB local codex Local agent agent-run codex -p local", r.stdout)
 
     def test_login_link_watcher_detects_openai_device_auth(self):
         env = dict(os.environ, LOGIN_LINK_NO_MAIN="1")

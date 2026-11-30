@@ -12,7 +12,8 @@ class TestAgentLaunch(unittest.TestCase):
     def run_launch(self, body, **env_extra):
         env = dict(os.environ, AGENT_LAUNCH_NO_MAIN="1", **env_extra)
         for k in ("TMUX", "AUTO_LAUNCH_CLAUDE", "AUTO_LAUNCH_GEMINI", "AUTO_LAUNCH_AGY",
-                  "AUTO_LAUNCH_ARGS", "START_MENU", "CLAUDE_FLAGS", "AGY_LAUNCH_ARGS", "AGY_FLAGS"):
+                  "AUTO_LAUNCH_ARGS", "START_MENU", "CLAUDE_FLAGS", "AGY_LAUNCH_ARGS", "AGY_FLAGS",
+                  "AUTO_LAUNCH_CODEX", "AUTO_LAUNCH_LOCAL"):
             env.pop(k, None)   # the add-on's own environment sets these
         stubs = ('tmux() { [ "$1" = list-windows ] && { printf "%s\\n" ${HAVE:-}; return 0; }; echo "TMUX $*"; }; '
                  'claude() { echo "CLAUDE $*"; }; agy() { echo AGY; }; gemini() { echo GEMINI; }; agent-run() { "$@"; }; '
@@ -43,7 +44,7 @@ class TestAgentLaunch(unittest.TestCase):
     def test_waits_while_the_agent_downloads(self):
         r = self.run_launch("sleep() { :; }; WAIT_SECONDS=4; PATH=/nonexistent; "
                             "wait_for not-downloaded-yet Antigravity; echo rc=$?")
-        self.assertIn("wordt nog gedownload", r.stdout)
+        self.assertIn("is still downloading", r.stdout)
         self.assertIn("rc=1", r.stdout)
 
     def test_run_in_tab_runs_the_agent(self):

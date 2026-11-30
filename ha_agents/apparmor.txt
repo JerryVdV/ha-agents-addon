@@ -54,6 +54,8 @@ profile ha_agents flags=(attach_disconnected,mediate_deleted) {
   # be executed from (codex-install downloads and smoke-tests inside bin/).
   /data/codex/** rwk,
   /data/codex/bin/** rwixmk,
+  # Codex creates helper links to itself here at start (arg0 dispatch).
+  /data/codex/tmp/** rwixmk,
   # agy writes small launcher scripts here (e.g. bin/agentapi -> /data/agy/bin/agy) and runs them.
   /data/gemini/antigravity-cli/bin/** rwixmk,
 
