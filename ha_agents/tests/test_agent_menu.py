@@ -30,6 +30,12 @@ class TestAgentMenu(unittest.TestCase):
         self.assertEqual(r.stdout.count("rc=1"), 3, r.stdout)
         self.assertNotIn("GEMINI", r.stdout)
 
+    def test_menu_hides_claude_when_disabled(self):
+        env_body = "CLAUDE_ENABLED=false; draw_menu; run_choice 1; echo rc=$?"
+        r = self.run_menu(env_body)
+        self.assertNotIn("Claude Code", r.stdout)
+        self.assertIn("rc=1", r.stdout)
+
     def test_menu_hides_gemini_when_disabled(self):
         r = self.run_menu("draw_menu", gemini="false")
         self.assertNotIn("Gemini", r.stdout)

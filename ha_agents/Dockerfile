@@ -154,37 +154,13 @@ RUN case "${BUILD_ARCH}" in \
 ARG GEMINI_CLI_VERSION=0.71.1
 RUN mkdir -p /usr/share/ha-agents && echo "${GEMINI_CLI_VERSION}" > /usr/share/ha-agents/gemini-cli-version
 
-# Install Claude Code. Deliberately the LAST install layer: it changes on every
-# release (BUILD_VERSION is in its cache key), so everything before it stays cached
-# and users only re-download this layer and the small COPY layers after it.
-# 2.1.113 replaced the JS entrypoint with a Bun-compiled native binary, whose
-# JavaScriptCore requires AVX. Hosts that lack it - notably VMs exposing the
-# generic kvm64 CPU model - cannot run 2.1.113+ (it deadlocks or dies with
-# SIGILL). Fix that at the hypervisor (Proxmox CPU type "host"), not here.
-# No version is hardcoded: take latest when it runs, otherwise the newest
-# release that passes a smoke test, so the add-on still builds on such hosts.
-# Since config.yaml declares `image:`, users pull this image rather than building
-# it, so this smoke test runs on CI hardware - which always has AVX and therefore
-# cannot speak for the user's CPU. The startup script re-runs this same script
-# when the baked CLI turns out not to run on the host it landed on.
-# The package pulls a ~240MB platform-native binary via optional deps, so clean
-# the npm cache and temp dirs in the SAME layer - otherwise ~100MB+ of cache
-# gets baked into the image.
+# Claude Code is NOT in the image (0.10.0): it is proprietary like Antigravity, so it is
+# downloaded on the owner's machine instead of being redistributed in our public image
+# (and the image is ~360 MB smaller). addon-start installs it into /data/npm-cli when
+# claude_enabled is on, from the claude_update_channel dist-tag; install-claude.sh stays
+# for CPUs without AVX, where it searches (once) for the newest release that runs.
 COPY install-claude.sh /usr/local/bin/install-claude.sh
-# BUILD_VERSION (passed by the Supervisor, and by the builder in CI) is
-# referenced inside the RUN so its value is part of this layer's cache key.
-# Without it nothing in this layer changes on a version-only bump -- and with
-# .dockerignore the build context does not change either -- so the layer cache
-# serves the PREVIOUS build's Claude Code and a new release ships a stale CLI.
-# Reported by @epicfailing in #54. It matters more now that config.yaml declares
-# `image:`: the resolving build happens once in CI, so one stale layer would go
-# out to everyone instead of to a single host.
-ARG BUILD_VERSION
-RUN chmod +x /usr/local/bin/install-claude.sh \
-    && echo "addon $BUILD_VERSION" > /etc/claude-code-built-for \
-    && /usr/local/bin/install-claude.sh \
-    && npm cache clean --force \
-    && rm -rf /root/.npm /tmp/*
+RUN chmod +x /usr/local/bin/install-claude.sh
 
 # Create necessary directories (NOT /root/.claude - will be symlinked at runtime)
 RUN mkdir -p \
