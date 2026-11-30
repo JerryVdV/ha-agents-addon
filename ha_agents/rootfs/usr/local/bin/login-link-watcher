@@ -30,6 +30,7 @@ NOTIFICATION_ID=ha_agents_login_link
 # One extended regex per provider: <name>|<regex>
 PATTERNS=(
   "Claude|https://(claude\.(com|ai)|console\.anthropic\.com|platform\.claude\.com)/[^[:space:]\"'\`)<>]*oauth[^[:space:]\"'\`)<>]*"
+  "Antigravity (Google)|https://accounts\.google\.com/o/oauth2/[^[:space:]\"'\`)<>]*antigravity\.google[^[:space:]\"'\`)<>]*"
   "Gemini (Google)|https://accounts\.google\.com/o/oauth2/[^[:space:]\"'\`)<>]*"
   "GitHub|https://github\.com/login/device[^[:space:]\"'\`)<>]*"
 )
@@ -38,13 +39,30 @@ PATTERNS=(
 # for each sign-in link. <pane> is the tmux pane the link was shown in (where a code goes
 # back); <code> is the one-time code shown next to device-flow links (GitHub), else "".
 # The possibly empty code comes last: `read` with IFS=tab collapses empty middle fields.
+# unwrap_urls: full-screen programs (Antigravity) break a long link over several rows
+# themselves, so tmux's -J (which only joins its own soft wraps) does not help. A row that
+# starts a link and the rows right after it that contain no spaces are one link; a blank
+# row or a row with words ends it. Leading/trailing padding of the rows is dropped.
+unwrap_urls() {
+  awk '
+    function flush() { if (url != "") { print url; url = "" } }
+    { line = $0; sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line) }
+    url != "" && line != "" && line !~ /[ \t]/ { url = url line; next }
+    { flush() }
+    line ~ /^https:\/\/[^ \t]+$/ { url = line; next }
+    { print $0 }
+    END { flush() }'
+}
+
 find_links() {
   local text p name re code pane=${1:-}
-  text=$(cat)
+  text=$(unwrap_urls)
   for p in "${PATTERNS[@]}"; do
     name=${p%%|*}; re=${p#*|}; code=""
     [ "$name" = GitHub ] && code=$(grep -oE 'one-time code: [A-Z0-9]{4}-[A-Z0-9]{4}' <<< "$text" | tail -1 | awk '{print $3}')
-    grep -oE "$re" <<< "$text" | sort -u | while read -r url; do printf '%s\t%s\t%s\t%s\n' "$name" "$url" "${pane:--}" "$code"; done
+    grep -oE "$re" <<< "$text" | sort -u \
+      | { if [ "$name" = "Gemini (Google)" ]; then grep -v 'antigravity\.google'; else cat; fi; } \
+      | while read -r url; do printf '%s\t%s\t%s\t%s\n' "$name" "$url" "${pane:--}" "$code"; done
   done
 }
 
@@ -93,7 +111,7 @@ still_waiting() {
   [ -s "$CURRENT" ] || return 1
   IFS=$'\t' read -r _ url pane _ < "$CURRENT"
   [[ "$pane" =~ ^%[0-9]+$ ]] || return 0
-  tmux capture-pane -p -J -t "$pane" 2>/dev/null | grep -qF -- "$url"
+  tmux capture-pane -p -J -t "$pane" 2>/dev/null | unwrap_urls | grep -qF -- "$url"
 }
 
 # finish_link: the sign-in is done (or abandoned): remove the notification and the link.

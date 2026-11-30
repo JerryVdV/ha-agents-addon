@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.12.0] - 2026-11-30
+
+### Fixed
+- **Antigravity's sign-in link** is now picked up by the 🔑 / notification watcher.
+  Antigravity breaks the long link over several rows itself (not a terminal soft wrap),
+  so only the first row was seen - and tapping that row in the terminal gave Google's
+  "Required parameter is missing: response_type". Such rows are now joined into the full
+  link, and it is labelled *Antigravity (Google)*.
+
 ## [0.11.0] - 2026-11-30
 
 ### Added
